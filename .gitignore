@@ -739,3 +739,42 @@ software/src/target_arch_detect.c
 # Local development notes
 /PROMPT_CLASSIC_KEY_ENROLLMENT_PORT.md
 
+# ==================================================
+# Additional ChameLab-IL exclusions
+# ==================================================
+
+# All local publish directories in repository root
+/publish-*/
+
+# Additional application packages
+*.pkg
+*.dmg
+*.msixbundle
+*.msixupload
+*.apks
+*.xapk
+
+# Additional private signing files
+*.key
+*.pem
+*.p8
+*.provisionprofile
+
+# Local environment and secrets
+.env.*
+!.env.example
+!.env.sample
+secrets.json
+
+# Local IDE and AI assistant configuration
+/.idea/
+/.continue/
+/.cursor/
+/.vscode/launch.json
+
+# Local backup and temporary files
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
