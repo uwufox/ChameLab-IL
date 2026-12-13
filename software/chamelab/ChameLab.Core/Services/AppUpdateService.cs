@@ -47,11 +47,13 @@ public static partial class AppUpdateService
     [GeneratedRegex(@"\bv?(\d+\.\d+(?:\.\d+)?(?:-dev\.\d+)?)\b")]
     private static partial Regex VersionInText();
 
+    private static Assembly VersionAssembly => Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+
     /// <summary>The running app's version, from the assembly's informational version (no build metadata).</summary>
     public static string CurrentVersion { get; } =
-        Assembly.GetExecutingAssembly()
+        VersionAssembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
-        ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
+        ?? VersionAssembly.GetName().Version?.ToString()
         ?? "dev";
 
     /// <summary>
