@@ -287,6 +287,25 @@
       <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlForegroundBrushOutlineAccent}" />
       <Setter Property="Foreground" Value="{actipro:ThemeResource ControlForegroundBrushSoftAccent}" />
     </Style>
+    <Style Selector="Button.slotoption">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Height" Value="NaN" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="Button.slotoption.selected">
+      <Setter Property="Background" Value="{actipro:ThemeResource ControlBackgroundBrushSoftAccent}" />
+      <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlForegroundBrushOutlineAccent}" />
+    </Style>
+    <Style Selector="Button.slotoption.selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{actipro:ThemeResource ControlBackgroundBrushSoftAccent}" />
+      <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlForegroundBrushOutlineAccent}" />
+    </Style>
+    <Style Selector="Button.slotoption.selected:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{actipro:ThemeResource ControlBackgroundBrushSoftAccent}" />
+      <Setter Property="BorderBrush" Value="{actipro:ThemeResource ControlForegroundBrushOutlineAccent}" />
+    </Style>
   </UserControl.Styles>
 
   <Grid>
@@ -337,6 +356,7 @@
             <PathIcon Data="{StaticResource Icon.card}" IsVisible="{Binding IsGen4}" />
             <PathIcon Data="{StaticResource Icon.dump}" IsVisible="{Binding IsPcf7931}" />
             <PathIcon Data="{StaticResource Icon.console}" IsVisible="{Binding IsConsole}" />
+            <PathIcon Data="{StaticResource Icon.key}" IsVisible="{Binding IsClassicEnrollment}" />
             <Panel IsVisible="{Binding IsPlugin}">
               <PathIcon Data="{StaticResource Icon.tools}" IsVisible="{Binding !HasSelectedPluginIcon}" Width="16" Height="16" />
               <Image Source="{Binding SelectedPluginIcon}" IsVisible="{Binding HasSelectedPluginIcon}" Width="24" Height="24" Stretch="Uniform" />
@@ -486,8 +506,243 @@
 
     <!-- ==================== Results ==================== -->
     <!-- Fills the height so the console can take what the window has. -->
-    <ScrollViewer Name="ResultsScroll" Grid.Row="1" Classes="pagescroll" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Name="ResultsScroll" Grid.Row="1" Classes="pagescroll"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <c:FillStack Classes="panestack">
+<!-- Classic Enrollment -->
+<StackPanel Spacing="12" IsVisible="{Binding IsClassicEnrollment}">
+
+<!-- Step 1: Setup -->
+<StackPanel Spacing="12" IsVisible="{Binding IsClassicEnrollmentSetup}">
+
+    <TextBlock Classes="caption hint"
+               TextWrapping="Wrap"
+               Text="Enroll MFC 1K in a reader" />
+
+    <TextBlock Text="1/4 Card and slot"
+               FontWeight="SemiBold" />
+
+    <Border Classes="card">
+        <StackPanel Spacing="12">
+
+            <TextBlock Text="Card (MIFARE Classic 1K)"
+                       Classes="overline" />
+
+            <Border Classes="segmented compact"
+                    HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Classes="segment"
+             GroupName="ClassicEnrollmentCardMode"
+             IsChecked="{Binding ClassicEnrollmentNewCard, Mode=TwoWay}">
+    <TextBlock Text="New card"
+               FontWeight="SemiBold" />
+</RadioButton>
+
+<RadioButton Classes="segment"
+             GroupName="ClassicEnrollmentCardMode"
+             IsChecked="{Binding ClassicEnrollmentExistingCardMode, Mode=TwoWay}">
+    <TextBlock Text="Saved card"
+               FontWeight="SemiBold" />
+</RadioButton>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Spacing="6"
+            IsVisible="{Binding ClassicEnrollmentNewCard}">
+                <TextBlock Classes="caption" Text="UID" />
+
+                <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="4">
+
+<c:HexBox Grid.Column="0"
+          Text="{Binding ClassicEnrollmentUidHex, Mode=TwoWay}"
+          ByteLengths="4,7"
+          VerticalAlignment="Center"
+          AutomationProperties.Name="UID" />
+
+                    <Button Grid.Column="1"
+                            Classes="icon"
+                            VerticalAlignment="Center"
+                            Command="{Binding RollClassicEnrollmentUidCommand}">
+                        <PathIcon Data="{StaticResource Icon.dice}" />
+                    </Button>
+
+                </Grid>
+            </StackPanel>
+
+                <!-- Option B: Existing MFC 1K card from library -->
+                <StackPanel Spacing="8"
+                            IsVisible="{Binding ClassicEnrollmentExistingCardMode}">
+                    <Button Command="{Binding OpenClassicEnrollmentCardPickerCommand}"
+        HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource Icon.cards}" />
+                            <TextBlock Text="Choose card"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Classes="inset"
+        IsVisible="{Binding HasClassicEnrollmentSourceCard}">
+    <StackPanel Spacing="2">
+        <TextBlock Text="{Binding ClassicEnrollmentSourceCardName}"
+                   FontWeight="SemiBold" />
+        <TextBlock Text="{Binding ClassicEnrollmentSourceCardUid}"
+                   Classes="caption mono" />
+    </StackPanel>
+</Border>
+                </StackPanel>
+
+        </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+        <StackPanel Spacing="12">
+
+            <TextBlock Text="Target slot"
+                       Classes="overline" />
+
+<ItemsControl ItemsSource="{Binding ClassicEnrollmentSlotOptions}">
+    <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+            <UniformGrid Columns="2" />
+        </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+
+    <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ClassicEnrollmentSlotOption">
+            <Button Classes="slotoption"
+                    Classes.selected="{Binding IsSelected}"
+                    Command="{Binding SelectCommand}"
+                    Margin="0,0,6,6">
+
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="10">
+
+                    <c:SlotBadge Index="{Binding Slot.Index}"
+                                 IsActive="{Binding Slot.IsActive}"
+                                 IsEmpty="{Binding Slot.IsEmpty}"
+                                 IsSlotEnabled="{Binding Slot.IsSlotEnabled}"
+                                 LedLeft="{Binding Slot.LedLeft}"
+                                 LedRight="{Binding Slot.LedRight}" />
+
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding Slot.Label}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxLines="2"
+                               TextTrimming="CharacterEllipsis" />
+
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </ItemsControl.ItemTemplate>
+</ItemsControl>
+
+        </StackPanel>
+    </Border>
+
+    <Button Classes="accent"
+            HorizontalAlignment="Right"
+			Command="{Binding PrepareClassicEnrollmentCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{StaticResource Icon.upload}" />
+            <TextBlock Text="Prepare slot and start"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+    </Button>
+
+</StackPanel>
+
+    <!-- Step 2: nonce collection -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsClassicEnrollmentCollect}">
+      <TextBlock Classes="caption hint" TextWrapping="Wrap" Text="Hold or tap the Chameleon against the reader to collect nonces." />
+      <TextBlock Text="2/4 Collect data" FontWeight="SemiBold" />
+      <Border Classes="card">
+        <c:EmulatorCapturePanel DataContext="{Binding ClassicEnrollmentCapture}" />
+      </Border>
+      <c:ActionRow HorizontalAlignment="Right">
+        <Button Command="{Binding ClassicEnrollmentBackToSetupCommand}" c:ActionRow.Priority="0">
+          <TextBlock Text="Back" />
+        </Button>
+        <Button Classes="accent" Command="{Binding ProceedToClassicEnrollmentEmulateCommand}" c:ActionRow.Priority="1">
+          <TextBlock Text="Next: emulate" />
+        </Button>
+      </c:ActionRow>
+    </StackPanel>
+
+    <!-- Step 3: combination emulation -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsClassicEnrollmentEmulate}">
+      <TextBlock Classes="caption hint" TextWrapping="Wrap" Text="Cycle combinations until the reader accepts the tag." />
+      <TextBlock Text="3/4 Emulate combinations" FontWeight="SemiBold" />
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding ClassicEnrollmentCombinationProgress}" FontWeight="SemiBold" />
+          <Border Classes="fieldpill" Classes.active="{Binding ClassicEnrollmentFieldActive}" />
+          <ItemsControl ItemsSource="{Binding ClassicEnrollmentCurrentComboEntries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
+                <TextBlock Text="{Binding PositionLabel}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding HasMultipleClassicEnrollmentCombinations}">
+            <ToggleSwitch Grid.Column="0" IsChecked="{Binding ClassicEnrollmentAutoAdvance}" Content="Auto advance" />
+            <Button Grid.Column="1" Command="{Binding ClassicEnrollmentPrevCombinationCommand}" Content="Previous" />
+            <Button Grid.Column="2" Command="{Binding ClassicEnrollmentNextCombinationCommand}" Content="Next" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <c:ActionRow HorizontalAlignment="Right">
+        <Button Command="{Binding ClassicEnrollmentBackToSetupCommand}" c:ActionRow.Priority="0">
+          <TextBlock Text="Back" />
+        </Button>
+        <Button Classes="accent" Command="{Binding ConfirmClassicEnrollmentOpenedCommand}" c:ActionRow.Priority="1">
+          <TextBlock Text="Reader opened" />
+        </Button>
+      </c:ActionRow>
+    </StackPanel>
+
+    <!-- Step 4: result and write -->
+    <StackPanel Spacing="12" IsVisible="{Binding IsClassicEnrollmentResult}">
+      <TextBlock Text="4/4 Result" FontWeight="SemiBold" />
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Card name" Classes="overline" />
+          <TextBox Text="{Binding ClassicEnrollmentResultName}" MaxLength="80" />
+          <ItemsControl ItemsSource="{Binding ClassicEnrollmentConfirmedEntries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
+                <TextBlock Classes="mono" Text="{Binding KeyHex}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <c:ActionRow HorizontalAlignment="Right">
+            <Button Classes="accent" Command="{Binding SaveClassicEnrollmentCardCommand}" c:ActionRow.Priority="2">
+              <TextBlock Text="{Binding SaveClassicEnrollmentCardLabel}" />
+            </Button>
+            <Button Classes="brandblue" Command="{Binding ToggleClassicEnrollmentWriteCommand}" c:ActionRow.Priority="1">
+              <TextBlock Text="Write to tag" />
+            </Button>
+          </c:ActionRow>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" IsVisible="{Binding IsClassicEnrollmentWriteOpen}">
+        <c:MifareWritePanel DataContext="{Binding ClassicEnrollmentWriter}" />
+      </Border>
+      <c:ActionRow HorizontalAlignment="Right">
+        <Button Command="{Binding ClassicEnrollmentBackToEmulateCommand}" c:ActionRow.Priority="0">
+          <TextBlock Text="Back" />
+        </Button>
+        <Button Command="{Binding RestartClassicEnrollmentCommand}" c:ActionRow.Priority="1">
+          <TextBlock Text="Start over" />
+        </Button>
+      </c:ActionRow>
+    </StackPanel>
+
+</StackPanel>
+
         <!-- Built-in and imported tools share one scrolling, responsive grid. -->
         <ItemsControl ItemsSource="{Binding ToolTiles}" IsVisible="{Binding IsHome}">
           <ItemsControl.ItemsPanel>
@@ -584,7 +839,7 @@
                                   <Border Name="PART_Row" Width="260" Margin="4,0" Padding="8,3" CornerRadius="6"
                                           Background="Transparent" x:DataType="vm:KeysTargetViewModel">
                                     <c:DictionaryRow Color="{Binding Item.ColorBrush}" Title="{Binding Item.Name}"
-                                                     Count="{Binding Item.Dictionary.Count}" />
+                                                     Count="{Binding Item.DictionarySummary.KeyCount}" />
                                   </Border>
                                 </ControlTemplate>
                               </Setter>
@@ -1946,6 +2201,47 @@
       </c:FillStack>
     </ScrollViewer>
   </Grid>
+      <!-- Classic Enrollment card picker -->
+    <Border Classes="lightbox"
+            Classes.on="{Binding IsClassicEnrollmentPicking}" />
+
+    <Border Name="ClassicEnrollmentPickerDialog"
+            Classes="savebar dialog picker"
+            IsVisible="{Binding IsClassicEnrollmentPicking}">
+
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+
+            <c:DialogHeader Title="Choose card"
+                            Icon="{StaticResource Icon.cards}" />
+
+                        <c:CardPicker Grid.Row="1"
+                          Name="ClassicEnrollmentPicker"
+                          ItemsSource="{Binding ClassicEnrollmentPickerCards}"
+                          SelectedItem="{Binding ClassicEnrollmentPickerSelected}"
+                          EmptyText="{x:Static loc:Strings.Cards_NoCardsMatchTheSearchAnd}" />
+
+            <c:ActionRow Grid.Row="2"
+                         HorizontalAlignment="Right">
+
+                <Button Command="{Binding CloseClassicEnrollmentCardPickerCommand}"
+                        b:DialogKeys.IsCancel="True"
+                        b:DialogKeys.IsDefault="True"
+                        ToolTip.Tip="{x:Static loc:Strings.Common_Close}"
+                        AutomationProperties.Name="{x:Static loc:Strings.Common_Close}">
+
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource Icon.close}" />
+                        <TextBlock Text="{x:Static loc:Strings.Common_Close}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                </Button>
+
+            </c:ActionRow>
+
+        </Grid>
+    </Border>
+
     <!-- Choosing the card of one side: search, then click one, or open a dump file. -->
     <Border Classes="lightbox" Classes.on="{Binding IsComparePicking}" />
     <Border Name="ComparePickerDialog" Classes="savebar dialog picker"
