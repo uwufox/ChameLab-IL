@@ -1,6 +1,11 @@
 name: PR handler
 on:
   pull_request:
+    branches: [IL]
+    paths:
+      - 'software/**'
+      - 'firmware/**'
+      - '.github/workflows/**'
 
 concurrency:
   group: pr-build-${{ github.event.pull_request.number }}
@@ -16,9 +21,16 @@ jobs:
       checkout-sha: "${{ github.event.pull_request.head.sha }}"
       publish-builder: false
   client_pipeline:
-    name: Build Firmware
+    name: Build Client
     permissions:
       contents: read
     uses: ./.github/workflows/build_client.yml
+    with:
+      checkout-sha: "${{ github.event.pull_request.head.sha }}"
+  gui_pipeline:
+    name: Build GUI
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_gui.yml
     with:
       checkout-sha: "${{ github.event.pull_request.head.sha }}"

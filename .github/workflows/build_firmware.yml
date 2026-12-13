@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: true
+      release:
+        description: Fail if firmware changed without bumping firmware/VERSION
+        required: false
+        type: boolean
+        default: false
     outputs:
       version:
         description: The firmware version, e.g. 2.3.2-cl, or 2.3.2-cl-dev.3 with firmware commits after it
@@ -55,6 +60,8 @@ jobs:
           "$RUNNER_TEMP/test-ble-radio-policy"
       - name: Work out the firmware version
         id: version
+        env:
+          RELEASE_BUILD: ${{ inputs.release }}
         # firmware/VERSION is bumped only when the firmware changes; commits to firmware/ after
         # the bump make a development version. A release must not ship those under the old one.
         run: |
@@ -62,7 +69,7 @@ jobs:
           bump=$(git log -1 --format=%H -- firmware/VERSION)
           changes=$(git rev-list --count "$bump..HEAD" -- firmware)
           if (( changes > 0 )); then
-            if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            if [[ $RELEASE_BUILD == true ]]; then
               echo "::error::firmware/ has $changes commit(s) since firmware/VERSION ($version) last changed; bump it before releasing"
               exit 1
             fi
@@ -216,3 +223,5 @@ jobs:
         with:
           name: release-artifacts-${{ matrix.device_type }}
           path: firmware/objects/*.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -71,6 +71,26 @@ pages. `--run-portable` starts the app directly. Windows installs register norma
 uninstall commands under the current user's Installed apps entry. Signing with publisher
 certificates and Apple notarization are not configured.
 
+## Fork CI and releases
+
+The application version is defined by `VersionPrefix` in `Directory.Build.props`.
+Pushes and pull requests targeting `IL` run checks and platform builds without publishing
+to GitHub Releases, Google Play, Pages, or GHCR.
+
+The `IL build and draft release` workflow builds the CLI, firmware and GUI, collects the
+release assets, adds SHA-256 checksums, and creates a **draft** GitHub Release. It never
+publishes the release automatically; review and publish the draft manually. To trigger it
+without changing the original `main` branch, push a tag matching the version, for example
+`il-v1.15.79`. Manual dispatch is also configured for the `IL` branch; GitHub requires a
+`workflow_dispatch` workflow to exist on the repository's default branch before it can be
+started from the Actions UI.
+
+Release Android APKs require the repository secrets `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. The release job fails if these are
+missing rather than publishing an APK signed with a disposable debug key. The iOS IPA is
+for sideloading and is not an App Store-signed package. The workflow does not upload to
+Google Play or deploy the website.
+
 ## Architecture
 
 ```

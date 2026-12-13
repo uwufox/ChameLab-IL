@@ -62,3 +62,5 @@ jobs:
         with:
           name: release-artifacts-${{ matrix.name }}
           path: client-${{ matrix.name }}.zip
+          if-no-files-found: error
+          retention-days: 14

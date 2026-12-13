@@ -1,0 +1,192 @@
+name: IL build and draft release
+
+on:
+  push:
+    tags:
+      - 'il-v*'
+  workflow_dispatch:
+
+concurrency:
+  group: il-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release_info:
+    name: Validate IL release version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      firmware-version: ${{ steps.version.outputs.firmware-version }}
+    steps:
+      - name: Check out the selected commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Validate version, ref and existing release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(dotnet msbuild software/chamelab/ChameLab.Desktop/ChameLab.Desktop.csproj -getProperty:VersionPrefix -nologo)
+          if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VersionPrefix must be a stable three-part version, got: $version"
+            exit 1
+          fi
+          tag="il-v$version"
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME == "$tag" ]] || {
+              echo "::error::Release tag must be $tag"
+              exit 1
+            }
+          elif [[ $GITHUB_REF != refs/heads/IL ]]; then
+            echo "::error::Manual draft builds must run from the IL branch"
+            exit 1
+          fi
+          tag_commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
+          if [[ -n $tag_commit && $tag_commit != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $tag points to a different commit"
+            exit 1
+          fi
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null || true)
+          if [[ -n $release && $(jq -r '.draft' <<< "$release") != true ]]; then
+            echo "::error::A published release already exists for $tag; refusing to replace it"
+            exit 1
+          fi
+          firmware_version=$(tr -d '\r\n' < firmware/VERSION)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "firmware-version=$firmware_version" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Run .NET checks
+    needs: release_info
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dotnet-checks.yml
+
+  firmware:
+    name: Build firmware
+    needs: release_info
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_firmware.yml
+    with:
+      checkout-sha: ${{ github.sha }}
+      publish-builder: false
+      release: true
+
+  client:
+    name: Build CLI client
+    needs: release_info
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_client.yml
+    with:
+      checkout-sha: ${{ github.sha }}
+
+  gui:
+    name: Build GUI
+    needs: release_info
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_gui.yml
+    with:
+      checkout-sha: ${{ github.sha }}
+      app-version: ${{ needs.release_info.outputs.version }}
+      release: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+  create_draft:
+    name: Assemble assets and create draft
+    needs: [release_info, checks, firmware, client, gui]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-artifacts-*
+          merge-multiple: true
+          path: release-artifacts
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Verify the release payload and name assets
+        env:
+          APP_VERSION: ${{ needs.release_info.outputs.version }}
+          FW_VERSION: ${{ needs.firmware.outputs.version }}
+        run: |
+          test -d release-artifacts
+          test -n "$(find release-artifacts -maxdepth 1 -type f -print -quit)"
+          dotnet run --project software/chamelab/ChameLab.Tools -c Release -- \
+            name-release-files release-artifacts "$APP_VERSION" "$FW_VERSION"
+          test -f software/chamelab/ChameLab.Plugins/Examples/api-demo.zip
+          test -f software/chamelab/ChameLab.Plugins/Examples/device-demo.zip
+          cp software/chamelab/ChameLab.Plugins/Examples/api-demo.zip release-artifacts/
+          cp software/chamelab/ChameLab.Plugins/Examples/device-demo.zip release-artifacts/
+      - name: Generate checksums and release notes
+        id: notes
+        env:
+          APP_VERSION: ${{ needs.release_info.outputs.version }}
+          FW_VERSION: ${{ needs.firmware.outputs.version }}
+          TAG: ${{ needs.release_info.outputs.tag }}
+        run: |
+          awk -v version="v$APP_VERSION" '
+            index($0, "## [" version "]") == 1 { release = 1; next }
+            release && /^## / { exit }
+            release && /^### Summary[[:space:]]*$/ { summary = 1; next }
+            summary && /^### / { exit }
+            summary && /^[[:space:]]*-/ { sub(/^[[:space:]]*/, ""); print "- " $0 }
+          ' CHANGELOG.md > "$RUNNER_TEMP/changelog-summary.md"
+          if [[ ! -s "$RUNNER_TEMP/changelog-summary.md" ]]; then
+            echo "::error::CHANGELOG.md must contain a Summary for v$APP_VERSION"
+            exit 1
+          fi
+          rm -f release-artifacts/SHA256SUMS
+          (cd release-artifacts && sha256sum -- * > SHA256SUMS)
+          {
+            echo "ChameLab IL v$APP_VERSION with firmware v$FW_VERSION."
+            echo
+            cat "$RUNNER_TEMP/changelog-summary.md"
+            echo
+            echo "Built from commit $GITHUB_SHA."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat release-artifacts/SHA256SUMS
+            echo '```'
+          } > release-notes.md
+      - name: Create or update the draft release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.release_info.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ChameLab IL v${{ needs.release_info.outputs.version }}
+          body_path: release-notes.md
+          draft: true
+          prerelease: false
+          make_latest: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: release-artifacts/*

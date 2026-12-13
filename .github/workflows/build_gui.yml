@@ -6,9 +6,25 @@ on:
       checkout-sha:
         required: false
         type: string
+      app-version:
+        description: Stable version from Directory.Build.props; empty means a CI build
+        required: false
+        type: string
+      release:
+        description: Require release signing and use the stable version
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
     outputs:
       version:
-        description: The app version, e.g. 1.0.7, or 1.0.7-dev.N with N commits after the release
+        description: The app version from Directory.Build.props, optionally with a CI suffix
         value: ${{ jobs.version.outputs.version }}
 
 jobs:
@@ -26,27 +42,41 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.checkout-sha == null && github.sha || inputs.checkout-sha }}
-          fetch-depth: 0
           persist-credentials: false
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
       - name: Work out the version
         id: version
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
+          RELEASE_BUILD: ${{ inputs.release }}
         run: |
-          # Release tags carry the app version (the firmware has its own in firmware/VERSION):
-          # v1.0.7 -> 1.0.7, commits after it -> 1.0.7-dev.N; no tag at all -> 0.0.0-dev.<all commits>
-          # code keeps the existing version-based iOS bundle number; Android uses the CI counter below.
-          desc=$(git describe --tags --match 'v*.*' 2>/dev/null || true)
-          if [[ $desc =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?(-([0-9]+)-g[0-9a-f]+)?$ ]]; then
-            major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[4]:-0} commits=${BASH_REMATCH[6]:-0}
-          else
-            major=0 minor=0 patch=0 commits=$(git rev-list --count HEAD)
+          project_version=$(dotnet msbuild software/chamelab/ChameLab.Desktop/ChameLab.Desktop.csproj -getProperty:VersionPrefix -nologo)
+          if [[ ! $project_version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid VersionPrefix in software/chamelab/Directory.Build.props: $project_version"
+            exit 1
           fi
-          version=$major.$minor.$patch
-          [[ $commits != 0 || -z $desc || $GITHUB_REF_TYPE != tag ]] && version=$version-dev.$commits
-          # After a tag the commits only fill the pp slot; untagged, they are the whole code
-          [[ -n $desc ]] && (( commits > 99 )) && commits=99
-          code=$(( major * 1000000 + minor * 10000 + patch * 100 + commits ))
-          # Releases up to v2.3.2 were tagged with the firmware version; keep codes above theirs
-          [[ -n $desc && $major -lt 2 ]] && code=$(( code + 10000000 ))
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          if [[ $RELEASE_BUILD == true ]]; then
+            [[ $APP_VERSION == "$project_version" ]] || {
+              echo "::error::Release version must match Directory.Build.props ($project_version)"
+              exit 1
+            }
+            version=$project_version
+          elif [[ -n $APP_VERSION ]]; then
+            [[ $APP_VERSION == "$project_version" ]] || {
+              echo "::error::Requested app version must match Directory.Build.props ($project_version)"
+              exit 1
+            }
+            version=$APP_VERSION
+          else
+            version=$project_version-dev.$GITHUB_RUN_NUMBER
+          fi
+          code=$(( major * 1000000 + minor * 10000 + patch * 100 + GITHUB_RUN_ATTEMPT ))
+          # Keep new IL bundle versions above historic Android/iOS builds.
+          (( major < 2 )) && code=$(( code + 10000000 ))
           # Android rejects a versionCode below 1
           (( code < 1 )) && code=1
           # All branches share Google Play's versionCode namespace. A workflow counter keeps
@@ -286,6 +316,7 @@ jobs:
           name: release-artifacts-gui-${{ matrix.rid }}
           path: installers/*
           if-no-files-found: error
+          retention-days: 14
 
   build_browser:
     name: Build GUI (browser)
@@ -327,6 +358,8 @@ jobs:
         with:
           name: release-artifacts-gui-browser
           path: chamelab-web.zip
+          if-no-files-found: error
+          retention-days: 14
 
   build_android:
     name: Build GUI (android)
@@ -357,7 +390,12 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_BUILD: ${{ inputs.release }}
         run: |
+          if [[ $RELEASE_BUILD == true && ( -z $KEYSTORE || -z $KEYSTORE_PASSWORD || -z $KEY_ALIAS ) ]]; then
+            echo "::error::Release APKs require ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, and ANDROID_KEY_ALIAS secrets"
+            exit 1
+          fi
           # Without the secrets the APK gets the SDK's throwaway debug key: it installs,
           # but can't be updated in place by an APK signed on another runner.
           if [[ -n $KEYSTORE ]]; then
@@ -404,11 +442,15 @@ jobs:
         with:
           name: release-artifacts-gui-android
           path: chamelab-android-*.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload the Google Play bundle
         uses: actions/upload-artifact@v7
         with:
           name: google-play-bundle
           path: chamelab-google-play.aab
+          if-no-files-found: error
+          retention-days: 14
 
   build_ios:
     name: Build GUI (iOS, ${{ matrix.rid }})
@@ -461,8 +503,6 @@ jobs:
           path: software/chamelab/ChameLab.iOS/bin/Release/net11.0-ios/${{ matrix.rid }}/*.app
       - name: Package the .ipa for sideloading
         if: matrix.rid == 'ios-arm64'
-        # A packaging problem leaves the release without the .ipa instead of holding it up
-        continue-on-error: true
         # Apple only installs apps signed for the device, so the .ipa is ad-hoc signed: a
         # well-formed placeholder that AltStore, SideStore or Sideloadly re-sign with the
         # user's own Apple ID. Nested code is signed first, the app bundle last.
@@ -486,3 +526,5 @@ jobs:
         with:
           name: release-artifacts-gui-ios
           path: chamelab-ios.ipa
+          if-no-files-found: error
+          retention-days: 14

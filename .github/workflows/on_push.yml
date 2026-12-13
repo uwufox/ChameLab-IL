@@ -2,6 +2,7 @@ name: Push handler
 
 on:
   push:
+    branches: [IL]
 
 concurrency:
   group: push-${{ github.ref }}
@@ -11,9 +12,10 @@ jobs:
   firmware_pipeline:
     name: Build Firmware
     permissions:
-      packages: write
       contents: read
     uses: ./.github/workflows/build_firmware.yml
+    with:
+      publish-builder: false
   client_pipeline:
     name: Build Client
     permissions:
@@ -24,8 +26,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/build_gui.yml
-    # The Android signing key (ANDROID_KEYSTORE_*) lives in the repository secrets
-    secrets: inherit
   create_dev_release:
     permissions:
       contents: write
@@ -237,8 +237,8 @@ jobs:
 
   publish_google_play_alpha:
     name: Publish Google Play alpha build
-    # Every branch push can reach testers; release tags go only to production above.
-    if: always() && !github.event.deleted && startsWith(github.ref, 'refs/heads/') && needs.gui_pipeline.result == 'success'
+    # Keep the original repository's tester track out of fork builds.
+    if: always() && github.ref == 'refs/heads/main' && needs.gui_pipeline.result == 'success'
     needs: gui_pipeline
     permissions:
       contents: read
