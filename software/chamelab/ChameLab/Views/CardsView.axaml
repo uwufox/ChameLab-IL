@@ -494,7 +494,7 @@
                             <Border Name="PART_Row" Width="260" Margin="4,0" Padding="8,3" CornerRadius="6"
                                     Background="Transparent" x:DataType="vm:KeysTargetViewModel">
                               <c:DictionaryRow Color="{Binding Item.ColorBrush}" Title="{Binding Item.Name}"
-                                               Count="{Binding Item.Dictionary.Count}" />
+                                               Count="{Binding Item.DictionarySummary.KeyCount}" />
                             </Border>
                           </ControlTemplate>
                         </Setter>
