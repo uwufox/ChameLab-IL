@@ -717,3 +717,25 @@ software/src/target_arch_detect.c
 /.claude
 /software/chamelab/ChameLab.Relay/Properties/launchSettings.json
 /software/chamelab/ChameLab.Desktop/Properties/launchSettings.json
+
+# ChameLab-IL local build outputs
+/publish-windows-x64/
+/publish-android/
+/publish-android-arm64/
+/publish-ios-arm64/
+
+# Application packages
+*.apk
+*.aab
+*.ipa
+
+# Private signing files
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+
+# Local development notes
+/PROMPT_CLASSIC_KEY_ENROLLMENT_PORT.md
+
