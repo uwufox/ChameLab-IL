@@ -47,8 +47,16 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         InitConsole();
         InitPlugins();
         InitCompare(cards ?? AppServices.Cards);
+        InitClassicEnrollment(dictionaries ?? AppServices.Dictionaries, cards ?? AppServices.Cards, idle);
         OpenHfCommand = ReactiveCommand.Create(() => { Tool = SniffTool.Hf; });
         OpenLfCommand = ReactiveCommand.Create(() => { Tool = SniffTool.Lf; });
+        RebuildDefaultClassicEnrollmentSlots();
+        OpenClassicEnrollmentCommand = ReactiveCommand.CreateFromTask(async () =>
+        {
+            ClassicEnrollmentStep = ClassicEnrollmentStep.Setup;
+            Tool = SniffTool.ClassicEnrollment;
+            await RefreshClassicEnrollmentSlotsAsync();
+        });
         BackCommand = ReactiveCommand.Create(() =>
         {
             Tool = SniffTool.None;
@@ -60,6 +68,14 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         {
             this.RaisePropertyChanged(nameof(IsConnected));
             RebuildToolTiles();
+            if (!IsConnected)
+            {
+                RebuildDefaultClassicEnrollmentSlots();
+            }
+            else if (IsClassicEnrollment)
+            {
+                _ = RefreshClassicEnrollmentSlotsAsync();
+            }
             IsSupported = null;
             IsHfSupported = null;
             IsT55xxSupported = null;
@@ -113,6 +129,7 @@ public sealed partial class ToolsViewModel : PageViewModelBase
             this.RaisePropertyChanged(nameof(IsPlugin));
             this.RaisePropertyChanged(nameof(UsesFullWidth));
             this.RaisePropertyChanged(nameof(IsCompare));
+            this.RaisePropertyChanged(nameof(IsClassicEnrollment));
             this.RaisePropertyChanged(nameof(CurrentToolTitle));
             this.RaisePropertyChanged(nameof(HasActivity));
         }
@@ -125,6 +142,7 @@ public sealed partial class ToolsViewModel : PageViewModelBase
     public bool IsT55xx => _tool == SniffTool.T55xx;
     public bool IsGen4 => _tool == SniffTool.Gen4;
     public bool IsPcf7931 => _tool == SniffTool.Pcf7931;
+    public bool IsClassicEnrollment => _tool == SniffTool.ClassicEnrollment;
     public string CurrentToolTitle => _tool switch
     {
         SniffTool.Hf => Strings.Tools_SniffHF,
@@ -133,12 +151,14 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         SniffTool.Pcf7931 => Strings.Tools_Pcf7931Title,
         SniffTool.Console => Strings.Tools_Console,
         SniffTool.Compare => Strings.Compare_Title,
+        SniffTool.ClassicEnrollment => "Classic key enrollment",
         SniffTool.Plugin => SelectedPlugin?.Manifest.Name ?? Strings.Tools_Tools,
         _ => Strings.Tools_SniffLF,
     };
 
     public ICommand OpenHfCommand { get; }
     public ICommand OpenLfCommand { get; }
+    public ICommand OpenClassicEnrollmentCommand { get; }
     /// <summary>Back from a tool to the list; what it captured stays for the next visit.</summary>
     public ICommand BackCommand { get; }
 
@@ -146,6 +166,8 @@ public sealed partial class ToolsViewModel : PageViewModelBase
     {
         RefreshPlugins();
         RebuildT55xxKeySources();
+        if (IsClassicEnrollment)
+            await RefreshClassicEnrollmentSlotsAsync();
         if (!IsConnected || IsSupported is not null && IsHfSupported is not null && IsT55xxSupported is not null && IsGen4Supported is not null && IsPcf7931Supported is not null || _device.Client is not { } client) return;
         if (_device.DeviceInfo?.Model == DeviceModel.Lite)
         {
@@ -391,4 +413,4 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         };
 }
 
-public enum SniffTool { None, Hf, Lf, T55xx, Gen4, Pcf7931, Console, Compare, Plugin }
+public enum SniffTool { None, Hf, Lf, T55xx, Gen4, Pcf7931, Console, Compare, Plugin, ClassicEnrollment }
