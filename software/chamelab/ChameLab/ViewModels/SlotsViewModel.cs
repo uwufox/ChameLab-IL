@@ -332,7 +332,7 @@ public sealed class SlotsViewModel : PageViewModelBase, IReorderableList, IDropO
         if (_captureTimer is null)
         {
             _captureTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            _captureTimer.Tick += async (_, _) => await TickCaptureRefreshAsync();
+            _captureTimer.Tick += (_, _) => _ = TickCaptureRefreshSafelyAsync();
         }
         ScheduleCaptureRefresh();
     }
@@ -340,6 +340,12 @@ public sealed class SlotsViewModel : PageViewModelBase, IReorderableList, IDropO
     private void ScheduleCaptureRefresh()
     {
         if (_capturePageActive && _editor is not null && _loadingEditor is null) _captureTimer?.Start();
+    }
+
+    private async Task TickCaptureRefreshSafelyAsync()
+    {
+        try { await TickCaptureRefreshAsync(); }
+        catch (Exception ex) { DiagnosticLog.Record("Slot capture refresh failed", ex); }
     }
 
     internal async Task TickCaptureRefreshAsync()
@@ -375,6 +381,7 @@ public sealed class SlotsViewModel : PageViewModelBase, IReorderableList, IDropO
             if (canRefreshCapture) await capture!.RefreshAsync(poll.Token, activate: false);
             if (canRefreshCyclePos && !poll.IsCancellationRequested) await editor.RefreshCyclePositionAsync(poll.Token);
         }
+        catch (OperationCanceledException) when (poll.IsCancellationRequested) { }
         finally { _capturePoll = null; }
     }
 
