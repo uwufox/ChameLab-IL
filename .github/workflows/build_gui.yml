@@ -79,8 +79,7 @@ jobs:
           (( major < 2 )) && code=$(( code + 10000000 ))
           # Android rejects a versionCode below 1
           (( code < 1 )) && code=1
-          # All branches share Google Play's versionCode namespace. A workflow counter keeps
-          # alpha builds unique across branches, and a later tag installs over earlier alphas.
+          # Keep APK version codes unique across branches and workflow retries.
           # Reserve two digits for reruns; APKs and the Play bundle use the same Android code.
           (( GITHUB_RUN_ATTEMPT < 100 )) || { echo "::error::Too many build attempts"; exit 1; }
           android_code=$(( 20000000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT ))
@@ -422,33 +421,11 @@ jobs:
               -o "publish/$rid"
             cp publish/"$rid"/*-Signed.apk "chamelab-$rid.apk"
           done
-      - name: Publish the Google Play bundle
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          # One .aab with every ABI; Play splits it per device. Signed with the same key as the
-          # APKs (the upload key), so it is not a release asset, only a workflow artifact.
-          dotnet publish software/chamelab/ChameLab.Android/ChameLab.Android.csproj \
-            -c Release -f net11.0-android \
-            -p:AndroidPackageFormat=aab \
-            -p:Version=${{ needs.version.outputs.version }} \
-            -p:ApplicationDisplayVersion=${{ needs.version.outputs.version }} \
-            -p:ApplicationVersion=${{ needs.version.outputs.android-code }} \
-            ${{ steps.signing.outputs.args }} \
-            -o publish/aab
-          cp publish/aab/*-Signed.aab chamelab-google-play.aab
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7
         with:
           name: release-artifacts-gui-android
           path: chamelab-android-*.apk
-          if-no-files-found: error
-          retention-days: 14
-      - name: Upload the Google Play bundle
-        uses: actions/upload-artifact@v7
-        with:
-          name: google-play-bundle
-          path: chamelab-google-play.aab
           if-no-files-found: error
           retention-days: 14
 

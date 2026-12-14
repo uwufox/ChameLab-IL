@@ -81,9 +81,16 @@ The `IL build and draft release` workflow builds the CLI, firmware and GUI, coll
 release assets, adds SHA-256 checksums, and creates a **draft** GitHub Release. It never
 publishes the release automatically; review and publish the draft manually. To trigger it
 without changing the original `main` branch, push a tag matching the version, for example
-`il-v1.15.79`. Manual dispatch is also configured for the `IL` branch; GitHub requires a
-`workflow_dispatch` workflow to exist on the repository's default branch before it can be
-started from the Actions UI.
+`il-v1.15.79`. The workflow does not publish to Google Play, GHCR, GitHub Pages, or
+external announcement services. Other upstream workflows with those side effects are
+retained under [`../../.github/workflow-archive/`](../../.github/workflow-archive/) and
+are not executable by GitHub Actions.
+
+The release requires the tag's commit to be reachable from `IL`, and verifies that the
+Windows x64 EXE, Android ARM64/ARM APKs, and iOS IPA are present before uploading assets.
+Their names follow `chamelab-<version>-win-x64.exe`,
+`chamelab-<version>-android-arm64.apk`, and `chamelab-<version>-ios.ipa`, respectively.
+The existing Linux, macOS, browser, CLI, firmware, and plugin demo packages are included too.
 
 Release Android APKs require the repository secrets `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. The release job fails if these are

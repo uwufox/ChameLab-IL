@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - 'il-v*'
-  workflow_dispatch:
 
 concurrency:
   group: il-release-${{ github.ref }}
@@ -44,13 +43,12 @@ jobs:
             exit 1
           fi
           tag="il-v$version"
-          if [[ $GITHUB_EVENT_NAME == push ]]; then
-            [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME == "$tag" ]] || {
-              echo "::error::Release tag must be $tag"
-              exit 1
-            }
-          elif [[ $GITHUB_REF != refs/heads/IL ]]; then
-            echo "::error::Manual draft builds must run from the IL branch"
+          [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME == "$tag" ]] || {
+            echo "::error::Release tag must be $tag"
+            exit 1
+          }
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/IL; then
+            echo "::error::Release commit must be reachable from the IL branch"
             exit 1
           fi
           tag_commit=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
@@ -83,7 +81,6 @@ jobs:
     uses: ./.github/workflows/build_firmware.yml
     with:
       checkout-sha: ${{ github.sha }}
-      publish-builder: false
       release: true
 
   client:
@@ -145,6 +142,16 @@ jobs:
           test -f software/chamelab/ChameLab.Plugins/Examples/device-demo.zip
           cp software/chamelab/ChameLab.Plugins/Examples/api-demo.zip release-artifacts/
           cp software/chamelab/ChameLab.Plugins/Examples/device-demo.zip release-artifacts/
+          for asset in \
+            "chamelab-$APP_VERSION-win-x64.exe" \
+            "chamelab-$APP_VERSION-android-arm64.apk" \
+            "chamelab-$APP_VERSION-android-arm.apk" \
+            "chamelab-$APP_VERSION-ios.ipa"; do
+            if [[ ! -s "release-artifacts/$asset" ]]; then
+              echo "::error::Required release asset is missing: $asset"
+              exit 1
+            fi
+          done
       - name: Generate checksums and release notes
         id: notes
         env:
@@ -170,6 +177,15 @@ jobs:
             echo
             cat "$RUNNER_TEMP/changelog-summary.md"
             echo
+            echo "[Full changelog]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md) · [Список изменений]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.ru.md)"
+            echo
+            echo "### Downloads"
+            echo
+            echo "- \`chamelab-$APP_VERSION-win-x64.exe\`: Windows x64 application and installer."
+            echo "- \`chamelab-$APP_VERSION-android-arm64.apk\`: Android ARM64 (most devices); \`chamelab-$APP_VERSION-android-arm.apk\` is also included for 32-bit devices."
+            echo "- \`chamelab-$APP_VERSION-ios.ipa\`: iOS sideload package. It is ad-hoc signed for re-signing with AltStore, SideStore, Sideloadly, or your Apple ID; it is not an App Store distribution build."
+            echo "- Linux, macOS, browser, CLI, firmware, and plugin demo packages are also attached where applicable."
+            echo
             echo "Built from commit $GITHUB_SHA."
             echo
             echo "SHA-256:"
@@ -180,6 +196,7 @@ jobs:
       - name: Create or update the draft release
         uses: softprops/action-gh-release@v3
         with:
+          repository: ${{ github.repository }}
           tag_name: ${{ needs.release_info.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ChameLab IL v${{ needs.release_info.outputs.version }}

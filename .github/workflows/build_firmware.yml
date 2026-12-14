@@ -6,11 +6,6 @@ on:
       checkout-sha:
         required: false
         type: string
-      publish-builder:
-        description: Build and publish the firmware builder image
-        required: false
-        type: boolean
-        default: true
       release:
         description: Fail if firmware changed without bumping firmware/VERSION
         required: false
@@ -26,7 +21,7 @@ jobs:
     name: Build fw-builder Docker image
     runs-on: ubuntu-latest # Inherits permissions from caller
     outputs:
-      image_ref: ${{ steps.published-image.outputs.image_ref || steps.local-image.outputs.image_ref }}
+      image_ref: ${{ steps.local-image.outputs.image_ref }}
       version: ${{ steps.version.outputs.version }}
       # Cache keys of the built firmware: it is rebuilt only when firmware/ changes
       ultra_key: ${{ steps.keys.outputs.ultra }}
@@ -108,32 +103,8 @@ jobs:
       - name: Decide whether the builder image is needed
         id: need
         run: echo "build=${{ steps.ultra.outputs.cache-hit != 'true' || steps.lite.outputs.cache-hit != 'true' }}" >> "$GITHUB_OUTPUT"
-      - name: ghcr.io login
-        if: ${{ inputs.publish-builder && steps.need.outputs.build == 'true' }}
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Extract Docker metadata
-        if: ${{ inputs.publish-builder && steps.need.outputs.build == 'true' }}
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}-fw-builder
-      - name: Build and push Docker images
-        if: ${{ inputs.publish-builder && steps.need.outputs.build == 'true' }}
-        id: push
-        uses: docker/build-push-action@v7
-        with:
-          context: firmware
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
       - name: Build Docker image for this workflow
-        if: ${{ !inputs.publish-builder && steps.need.outputs.build == 'true' }}
+        if: steps.need.outputs.build == 'true'
         uses: docker/build-push-action@v7
         with:
           context: firmware
@@ -142,23 +113,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Upload Docker image
-        if: ${{ !inputs.publish-builder && steps.need.outputs.build == 'true' }}
+        if: steps.need.outputs.build == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: firmware-builder-image
           path: ${{ runner.temp }}/fw-builder.tar
           retention-days: 1
       - name: Use local builder image
-        if: ${{ !inputs.publish-builder && steps.need.outputs.build == 'true' }}
+        if: steps.need.outputs.build == 'true'
         id: local-image
         run: echo "image_ref=chameleonultra-fw-builder:pr" >> "$GITHUB_OUTPUT"
-      - name: Use published builder image
-        if: ${{ inputs.publish-builder && steps.need.outputs.build == 'true' }}
-        id: published-image
-        env:
-          IMAGE: ghcr.io/${{ github.repository }}-fw-builder
-          DIGEST: ${{ steps.push.outputs.digest }}
-        run: echo "image_ref=${IMAGE,,}@${DIGEST}" >> "$GITHUB_OUTPUT"
   build_fw:
     name: Build firmware
     runs-on: ubuntu-latest
@@ -184,13 +148,13 @@ jobs:
             firmware/objects/*.zip
           key: ${{ matrix.device_type == 'ultra' && needs.build_fw_builder.outputs.ultra_key || needs.build_fw_builder.outputs.lite_key }}
       - name: Download Docker image
-        if: ${{ !inputs.publish-builder && steps.cache.outputs.cache-hit != 'true' }}
+        if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v8
         with:
           name: firmware-builder-image
           path: ${{ runner.temp }}
       - name: Load Docker image
-        if: ${{ !inputs.publish-builder && steps.cache.outputs.cache-hit != 'true' }}
+        if: steps.cache.outputs.cache-hit != 'true'
         run: docker load --input "${{ runner.temp }}/fw-builder.tar"
       - name: Build firmware
         if: steps.cache.outputs.cache-hit != 'true'
