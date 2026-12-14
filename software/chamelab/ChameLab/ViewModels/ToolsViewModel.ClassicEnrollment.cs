@@ -40,6 +40,8 @@ public sealed class ClassicEnrollmentSlotOption : ViewModelBase
 
 public sealed partial class ToolsViewModel
 {
+    private const string ClassicEnrollmentInitialSlotName = "ClassicEnrollment";
+    private const string ClassicEnrollmentDefaultDictionaryName = "ClassicEnrollmentKey";
     private DictionaryLibrary _classicEnrollmentDictionaries = null!;
     private CardLibrary _classicEnrollmentCards = null!;
     private CardSave? _classicEnrollmentSourceCard;
@@ -50,6 +52,8 @@ public sealed partial class ToolsViewModel
     private bool _classicEnrollmentSawField;
     private bool _classicEnrollmentSwitchingCombo;
     private bool _classicEnrollmentCardSaved;
+    private bool _classicEnrollmentSlotPickerOpen;
+    private bool _classicEnrollmentDictionaryNameOpen;
     private string _classicEnrollmentResultFolder = string.Empty;
     private ClassicEnrollmentStep _classicEnrollmentStep = ClassicEnrollmentStep.Setup;
 
@@ -71,6 +75,7 @@ public sealed partial class ToolsViewModel
             gen2Block0SettingKey: null,
             defaultWriteGen2Block0: true,
             manageKeySources: true);
+        this.WhenAnyValue(x => x.IsBusy).Subscribe(_ => ClassicEnrollmentWriter.RaiseHostStateChanged());
         ClassicEnrollmentWriter.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MifareWriteViewModel.IsWriting))
@@ -127,7 +132,40 @@ public sealed partial class ToolsViewModel
         SaveClassicEnrollmentCardCommand = ReactiveCommand.CreateFromTask(SaveClassicEnrollmentCardAsync,
             this.WhenAnyValue(x => x.IsBusy, x => x.ClassicEnrollmentResultCard,
                 (busy, card) => !busy && card is not null));
-        SaveClassicEnrollmentKeysToNewDictionaryCommand = AsyncCommand(SaveClassicEnrollmentKeysToNewDictionaryAsync);
+        SaveClassicEnrollmentCardAsNewCommand = ReactiveCommand.CreateFromTask(SaveClassicEnrollmentCardAsNewAsync,
+            this.WhenAnyValue(x => x.IsBusy, x => x.CanSaveClassicEnrollmentCardAsNew,
+                (busy, canSave) => !busy && canSave));
+        OpenClassicEnrollmentSlotPickerCommand = ReactiveCommand.CreateFromTask(OpenClassicEnrollmentSlotPickerAsync,
+            this.WhenAnyValue(x => x.IsConnected, x => x.IsBusy, x => x.ClassicEnrollmentResultCard,
+                (connected, busy, card) => connected && !busy && card is not null));
+        CloseClassicEnrollmentSlotPickerCommand = ReactiveCommand.Create(
+            () =>
+            {
+                SelectedClassicEnrollmentWriteSlot = null;
+                IsClassicEnrollmentSlotPickerOpen = false;
+            },
+            this.WhenAnyValue(x => x.IsBusy, busy => !busy));
+        SelectClassicEnrollmentWriteSlotCommand = ReactiveCommand.Create<SlotTargetViewModel>(
+            SelectClassicEnrollmentWriteSlot,
+            this.WhenAnyValue(x => x.IsBusy, busy => !busy));
+        LoadClassicEnrollmentToSlotCommand = ReactiveCommand.CreateFromTask(
+            LoadClassicEnrollmentToSlotAsync,
+            this.WhenAnyValue(x => x.IsConnected, x => x.IsBusy, x => x.ClassicEnrollmentResultCard,
+                x => x.SelectedClassicEnrollmentWriteSlot,
+                (connected, busy, card, target) => connected && !busy && card is not null && target is not null));
+        OpenClassicEnrollmentDictionaryNameCommand = ReactiveCommand.Create(() =>
+        {
+            ClassicEnrollmentDictionaryName = ClassicEnrollmentDefaultDictionaryName;
+            IsClassicEnrollmentDictionaryNameOpen = true;
+        }, this.WhenAnyValue(x => x.IsBusy, x => x.CanSaveClassicEnrollmentKeys,
+            (busy, canSave) => !busy && canSave));
+        CloseClassicEnrollmentDictionaryNameCommand = ReactiveCommand.Create(
+            () => IsClassicEnrollmentDictionaryNameOpen = false,
+            this.WhenAnyValue(x => x.IsBusy, busy => !busy));
+        SaveClassicEnrollmentKeysToNewDictionaryCommand = ReactiveCommand.CreateFromTask(
+            SaveClassicEnrollmentKeysToNewDictionaryAsync,
+            this.WhenAnyValue(x => x.IsBusy, x => x.CanSaveClassicEnrollmentKeys, x => x.ClassicEnrollmentDictionaryName,
+                (busy, canSave, name) => !busy && canSave && !string.IsNullOrWhiteSpace(name)));
         SaveClassicEnrollmentKeysToFileCommand = ReactiveCommand.CreateFromTask(SaveClassicEnrollmentKeysToFileAsync);
         RestartClassicEnrollmentCommand = ReactiveCommand.Create(() =>
         {
@@ -137,6 +175,11 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentConfirmedCombo = null;
             ClassicEnrollmentResultCard = null;
             _classicEnrollmentCardSaved = false;
+            SelectedClassicEnrollmentWriteSlot = null;
+            IsClassicEnrollmentSlotPickerOpen = false;
+            IsClassicEnrollmentDictionaryNameOpen = false;
+            ClassicEnrollmentDictionaryName = ClassicEnrollmentDefaultDictionaryName;
+            ClassicEnrollmentSlotWriteProgress = null;
             _classicEnrollmentResultFolder = string.Empty;
             ClassicEnrollmentCombinations = Array.Empty<ClassicEnrollmentCombination>();
             ClassicEnrollmentCombinationIndex = 0;
@@ -251,6 +294,7 @@ public sealed partial class ToolsViewModel
     }
 
     public ObservableCollection<ClassicEnrollmentSlotOption> ClassicEnrollmentSlotOptions { get; } = new();
+    public ObservableCollection<SlotTargetViewModel> ClassicEnrollmentWriteSlotTargets { get; } = new();
 
     public int ClassicEnrollmentSelectedSlot
     {
@@ -338,8 +382,16 @@ public sealed partial class ToolsViewModel
     public bool ClassicEnrollmentFieldActive
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ClassicEnrollmentCombinationStatus));
+        }
     }
+
+    public string ClassicEnrollmentCombinationStatus => ClassicEnrollmentFieldActive
+        ? "RF"
+        : "Ожидание";
 
     public bool ClassicEnrollmentSupportsFieldDetect
     {
@@ -375,6 +427,7 @@ public sealed partial class ToolsViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(ClassicEnrollmentResultUid));
             this.RaisePropertyChanged(nameof(SaveClassicEnrollmentCardLabel));
+            this.RaisePropertyChanged(nameof(CanSaveClassicEnrollmentCardAsNew));
         }
     }
 
@@ -398,6 +451,52 @@ public sealed partial class ToolsViewModel
     }
 
     public bool IsClassicEnrollmentWriteOpen
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsClassicEnrollmentSlotPickerOpen
+    {
+        get => _classicEnrollmentSlotPickerOpen;
+        private set => this.RaiseAndSetIfChanged(ref _classicEnrollmentSlotPickerOpen, value);
+    }
+
+    public SlotTargetViewModel? SelectedClassicEnrollmentWriteSlot
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasSelectedClassicEnrollmentWriteSlot));
+            this.RaisePropertyChanged(nameof(ClassicEnrollmentWriteSelectedSlotLabel));
+        }
+    }
+
+    public bool HasSelectedClassicEnrollmentWriteSlot => SelectedClassicEnrollmentWriteSlot is not null;
+    public string ClassicEnrollmentWriteSelectedSlotLabel => SelectedClassicEnrollmentWriteSlot is { } target
+        ? $"{string.Format(Strings.Slots_SlotN, target.Index)}: {target.Label}"
+        : string.Empty;
+
+    public string ClassicEnrollmentWriteSlotName
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ClassicEnrollmentInitialSlotName;
+
+    public bool IsClassicEnrollmentDictionaryNameOpen
+    {
+        get => _classicEnrollmentDictionaryNameOpen;
+        private set => this.RaiseAndSetIfChanged(ref _classicEnrollmentDictionaryNameOpen, value);
+    }
+
+    public string ClassicEnrollmentDictionaryName
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ClassicEnrollmentDefaultDictionaryName;
+
+    public string? ClassicEnrollmentSlotWriteProgress
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -427,6 +526,7 @@ public sealed partial class ToolsViewModel
     public string SaveClassicEnrollmentCardLabel => _classicEnrollmentCardSaved
         ? "Update card"
         : "Save as new card";
+    public bool CanSaveClassicEnrollmentCardAsNew => _classicEnrollmentCardSaved && ClassicEnrollmentResultCard is not null;
 
     // ---- Commands --------------------------------------------------------
 
@@ -443,6 +543,13 @@ public sealed partial class ToolsViewModel
     public ICommand ToggleClassicEnrollmentWriteCommand { get; private set; } = null!;
     public ICommand ClassicEnrollmentBackToEmulateCommand { get; private set; } = null!;
     public ICommand SaveClassicEnrollmentCardCommand { get; private set; } = null!;
+    public ICommand SaveClassicEnrollmentCardAsNewCommand { get; private set; } = null!;
+    public ICommand OpenClassicEnrollmentSlotPickerCommand { get; private set; } = null!;
+    public ICommand CloseClassicEnrollmentSlotPickerCommand { get; private set; } = null!;
+    public ICommand LoadClassicEnrollmentToSlotCommand { get; private set; } = null!;
+    public ICommand SelectClassicEnrollmentWriteSlotCommand { get; private set; } = null!;
+    public ICommand OpenClassicEnrollmentDictionaryNameCommand { get; private set; } = null!;
+    public ICommand CloseClassicEnrollmentDictionaryNameCommand { get; private set; } = null!;
     public ICommand SaveClassicEnrollmentKeysToNewDictionaryCommand { get; private set; } = null!;
     public ICommand SaveClassicEnrollmentKeysToFileCommand { get; private set; } = null!;
     public ICommand RestartClassicEnrollmentCommand { get; private set; } = null!;
@@ -487,9 +594,11 @@ public sealed partial class ToolsViewModel
             preferred = firstEmpty > 0 ? firstEmpty : (currentActive > 0 ? currentActive : 1);
 
         ClassicEnrollmentSlotOptions.Clear();
+        ClassicEnrollmentWriteSlotTargets.Clear();
         foreach (var info in slots)
         {
             var target = new SlotTargetViewModel(info, TagSenseType.Hf);
+            ClassicEnrollmentWriteSlotTargets.Add(target);
             var index = target.Index;
             var option = new ClassicEnrollmentSlotOption(target, ReactiveCommand.Create(() => { ClassicEnrollmentSelectedSlot = index; }));
             option.IsSelected = index == preferred;
@@ -497,6 +606,57 @@ public sealed partial class ToolsViewModel
         }
         ClassicEnrollmentSelectedSlot = preferred;
     }
+
+    private Task OpenClassicEnrollmentSlotPickerAsync() => RunAsync(async () =>
+    {
+        var client = _device.Client ?? throw new InvalidOperationException(Strings.Common_ConnectFirst);
+        var slots = await client.GetAllSlotsAsync();
+        await InvokeOnUiAsync(() =>
+        {
+            ApplyClassicEnrollmentSlots(slots);
+            SelectedClassicEnrollmentWriteSlot = null;
+            ClassicEnrollmentSlotWriteProgress = null;
+            IsClassicEnrollmentSlotPickerOpen = true;
+        });
+    });
+
+    private void SelectClassicEnrollmentWriteSlot(SlotTargetViewModel target)
+    {
+        SelectedClassicEnrollmentWriteSlot = target;
+        ClassicEnrollmentSlotWriteProgress = null;
+    }
+
+    private Task LoadClassicEnrollmentToSlotAsync() => RunAsync(async () =>
+    {
+        var client = _device.Client ?? throw new InvalidOperationException(Strings.Common_ConnectFirst);
+        var card = ClassicEnrollmentResultCard ?? throw new InvalidOperationException("Confirm the enrollment before loading it to a slot.");
+        var target = SelectedClassicEnrollmentWriteSlot
+            ?? throw new InvalidOperationException("Select a target slot before loading the enrollment.");
+        var slotCard = card.Clone();
+        slotCard.Name = string.IsNullOrWhiteSpace(ClassicEnrollmentWriteSlotName)
+            ? ClassicEnrollmentInitialSlotName
+            : ClassicEnrollmentWriteSlotName.Trim();
+        var progress = new Progress<MifareProgress>(p =>
+            Dispatcher.UIThread.Post(() => ClassicEnrollmentSlotWriteProgress =
+                string.Format(Strings.Common_UploadingProgress, p.Done, p.Total)));
+        try
+        {
+            await client.LoadCardToSlotAsync(slotCard, target.Index, progress, activateSlot: true);
+        }
+        finally
+        {
+            await InvokeOnUiAsync(() => ClassicEnrollmentSlotWriteProgress = null);
+        }
+
+        var slots = await client.GetAllSlotsAsync();
+        await InvokeOnUiAsync(() =>
+        {
+            ApplyClassicEnrollmentSlots(slots);
+            SelectedClassicEnrollmentWriteSlot = null;
+            IsClassicEnrollmentSlotPickerOpen = false;
+        });
+        Notify(string.Format(Strings.Cards_NowEmulated, slotCard.Name, target.Index));
+    });
 
     private void UpdateClassicEnrollmentSlotSelection()
     {
@@ -583,7 +743,7 @@ public sealed partial class ToolsViewModel
             atqa = source.Atqa;
         }
 
-        var slotCard = ClassicEnrollmentEnrollment.CreateSlotBlankCard(uid, sak, atqa, name: "ClassicEnrollment");
+        var slotCard = ClassicEnrollmentEnrollment.CreateSlotBlankCard(uid, sak, atqa, name: ClassicEnrollmentInitialSlotName);
         await client.WithSlotLockAsync(async () =>
         {
             await client.LoadCardToSlotAsync(slotCard, slot);
@@ -598,6 +758,7 @@ public sealed partial class ToolsViewModel
         {
             _classicEnrollmentSlotCard = slotCard;
             _classicEnrollmentTargetSlot = slot;
+            ClassicEnrollmentWriteSlotName = slotCard.Name;
             ClassicEnrollmentCombinations = Array.Empty<ClassicEnrollmentCombination>();
             ClassicEnrollmentCombinationIndex = 0;
             ClassicEnrollmentConfirmedCombo = null;
@@ -833,6 +994,7 @@ public sealed partial class ToolsViewModel
         await InvokeOnUiAsync(() =>
         {
             _classicEnrollmentCardSaved = alreadySaved;
+            this.RaisePropertyChanged(nameof(CanSaveClassicEnrollmentCardAsNew));
             _classicEnrollmentResultFolder = alreadySaved ? resultCard.Folder : string.Empty;
             IsClassicEnrollmentWriteOpen = false;
             ClassicEnrollmentConfirmedCombo = combo;
@@ -848,6 +1010,22 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentWriter.Reset(resultCard);
             ClassicEnrollmentStep = ClassicEnrollmentStep.Result;
         });
+    });
+
+    private Task SaveClassicEnrollmentCardAsNewAsync() => RunAsync(async () =>
+    {
+        if (!_classicEnrollmentCards.IsReady || !CanSaveClassicEnrollmentCardAsNew
+            || ClassicEnrollmentResultCard is not { } card) return;
+
+        var copy = card.Clone();
+        var fallback = $"IL {Convert.ToHexString(copy.Uid)}";
+        var name = string.IsNullOrWhiteSpace(ClassicEnrollmentResultName)
+            ? fallback
+            : ClassicEnrollmentResultName.Trim();
+        copy.Name = await _classicEnrollmentCards.FreeNameAsync(name);
+        if (ClassicEnrollmentNewCard) copy.Folder = _classicEnrollmentResultFolder;
+        await _classicEnrollmentCards.AddAsync(copy);
+        Notify($"Card saved as new: {copy.Name}");
     });
 
     private async Task RefreshClassicEnrollmentFoldersAsync()
@@ -878,6 +1056,7 @@ public sealed partial class ToolsViewModel
         {
             await _classicEnrollmentCards.AddAsync(card);
             _classicEnrollmentCardSaved = true;
+            await InvokeOnUiAsync(() => this.RaisePropertyChanged(nameof(CanSaveClassicEnrollmentCardAsNew)));
             var snapshot = card.Clone();
             snapshot.Id = card.Id;
             _classicEnrollmentSourceCard = snapshot;
@@ -975,8 +1154,19 @@ public sealed partial class ToolsViewModel
         ClassicEnrollmentKeysTargets, nameof(HasClassicEnrollmentKeysTargets),
         summary => AddKeysToDictionaryAsync(summary, ClassicEnrollmentActionKeys()));
 
-    private Task SaveClassicEnrollmentKeysToNewDictionaryAsync() =>
-        SaveKeysToNewDictionaryCoreAsync(ClassicEnrollmentActionKeys(), ClassicEnrollmentKeysBaseName());
+    private Task SaveClassicEnrollmentKeysToNewDictionaryAsync() => RunAsync(async () =>
+    {
+        var keys = ClassicEnrollmentActionKeys();
+        if (keys.Count == 0 || !_classicEnrollmentDictionaries.IsReady) return;
+        if (string.IsNullOrWhiteSpace(ClassicEnrollmentDictionaryName))
+            throw new InvalidOperationException(Strings.Common_EnterName);
+
+        var name = await _classicEnrollmentDictionaries.FreeNameAsync(ClassicEnrollmentDictionaryName.Trim());
+        var dictionary = new KeyDictionary { Name = name, Keys = keys.Select(key => key.ToArray()).ToList() };
+        await _classicEnrollmentDictionaries.AddAsync(dictionary);
+        await InvokeOnUiAsync(() => IsClassicEnrollmentDictionaryNameOpen = false);
+        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), name));
+    });
 
     private Task SaveClassicEnrollmentKeysToFileAsync()
     {
@@ -992,6 +1182,8 @@ public sealed partial class ToolsViewModel
         StopClassicEnrollmentBackgroundWork();
         ClassicEnrollmentCapture?.CancelRecovery();
         ClassicEnrollmentWriter?.CancelWrite();
+        IsClassicEnrollmentSlotPickerOpen = false;
+        ClassicEnrollmentSlotWriteProgress = null;
         RebuildDefaultClassicEnrollmentSlots();
     }
 

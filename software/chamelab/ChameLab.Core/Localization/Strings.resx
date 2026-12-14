@@ -1233,6 +1233,15 @@
   <data name="Tools_Samples" xml:space="preserve">
     <value>Samples</value>
   </data>
+  <data name="Tools_SaveAsNewCard" xml:space="preserve">
+    <value>Force save as new card</value>
+  </data>
+  <data name="Tools_SaveKeysToNewDictionary" xml:space="preserve">
+    <value>Save keys to new dictionary</value>
+  </data>
+  <data name="Tools_WriteToSlot" xml:space="preserve">
+    <value>Write to slot</value>
+  </data>
   <data name="Tools_SaveEverySampleAsARaw" xml:space="preserve">
     <value>Save every sample as a raw .bin file</value>
   </data>

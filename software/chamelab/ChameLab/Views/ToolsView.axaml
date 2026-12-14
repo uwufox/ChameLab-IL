@@ -678,12 +678,21 @@
       <TextBlock Text="3/4 Emulate combinations" FontWeight="SemiBold" />
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Text="{Binding ClassicEnrollmentCombinationProgress}" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Text="{Binding ClassicEnrollmentCombinationProgress}" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="{Binding ClassicEnrollmentCombinationStatus}"
+                       Classes="caption" VerticalAlignment="Center" />
+          </Grid>
           <Border Classes="fieldpill" Classes.active="{Binding ClassicEnrollmentFieldActive}" />
           <ItemsControl ItemsSource="{Binding ClassicEnrollmentCurrentComboEntries}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
-                <TextBlock Text="{Binding PositionLabel}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
+                  <TextBlock Text="{Binding PositionLabel}" Classes="mono" />
+                  <TextBlock Grid.Column="1" Text="{Binding KeyHex}" Classes="mono"
+                             Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}"
+                             FontWeight="SemiBold" TextWrapping="Wrap" />
+                </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -718,14 +727,76 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <c:ActionRow HorizontalAlignment="Right">
-            <Button Classes="accent" Command="{Binding SaveClassicEnrollmentCardCommand}" c:ActionRow.Priority="2">
-              <TextBlock Text="{Binding SaveClassicEnrollmentCardLabel}" />
+          <StackPanel Spacing="8">
+            <Button IsVisible="{Binding CanSaveClassicEnrollmentCardAsNew}"
+                    Command="{Binding SaveClassicEnrollmentCardAsNewCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <TextBlock Text="{x:Static loc:Strings.Tools_SaveAsNewCard}" TextWrapping="Wrap" TextAlignment="Center" />
             </Button>
-            <Button Classes="brandblue" Command="{Binding ToggleClassicEnrollmentWriteCommand}" c:ActionRow.Priority="1">
-              <TextBlock Text="Write to tag" />
+            <Button Classes="accent" Command="{Binding SaveClassicEnrollmentCardCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <TextBlock Text="{Binding SaveClassicEnrollmentCardLabel}" TextWrapping="Wrap" TextAlignment="Center" />
             </Button>
-          </c:ActionRow>
+            <Button Classes="brandblue" Command="{Binding ToggleClassicEnrollmentWriteCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <TextBlock Text="Write to tag" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+            <Button Command="{Binding OpenClassicEnrollmentSlotPickerCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <PathIcon Data="{StaticResource Icon.upload}" />
+                <TextBlock Text="{x:Static loc:Strings.Cards_AssignToSlot}" TextWrapping="Wrap" TextAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding OpenClassicEnrollmentDictionaryNameCommand}"
+                    IsEnabled="{Binding CanSaveClassicEnrollmentKeys}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <TextBlock Text="{x:Static loc:Strings.Tools_SaveKeysToNewDictionary}"
+                         TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+          </StackPanel>
+          <Border Classes="inset" Padding="12" IsVisible="{Binding IsClassicEnrollmentSlotPickerOpen}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{x:Static loc:Strings.Cards_AssignToSlotHeader}" FontWeight="SemiBold" />
+              <TextBlock Classes="caption" TextWrapping="Wrap"
+                         Text="{x:Static loc:Strings.Cards_TheCardReplacesTheSlotsCurrent}" />
+              <c:SlotPicker ItemsSource="{Binding ClassicEnrollmentWriteSlotTargets}"
+                            SelectCommand="{Binding SelectClassicEnrollmentWriteSlotCommand}"
+                            IsVisible="{Binding IsConnected}" />
+              <StackPanel Spacing="8" IsVisible="{Binding HasSelectedClassicEnrollmentWriteSlot}">
+                <TextBlock Classes="caption" Text="{Binding ClassicEnrollmentWriteSelectedSlotLabel}" />
+                <TextBlock Text="{x:Static loc:Strings.Cards_Name}" Classes="overline" />
+                <TextBox Text="{Binding ClassicEnrollmentWriteSlotName}" MaxLength="80"
+                         IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="brandblue" Command="{Binding LoadClassicEnrollmentToSlotCommand}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <TextBlock Text="{x:Static loc:Strings.Tools_WriteToSlot}"
+                             TextWrapping="Wrap" TextAlignment="Center" />
+                </Button>
+              </StackPanel>
+              <TextBlock Classes="caption" Text="{Binding ClassicEnrollmentSlotWriteProgress}"
+                         IsVisible="{Binding ClassicEnrollmentSlotWriteProgress, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button Command="{Binding CloseClassicEnrollmentSlotPickerCommand}" HorizontalAlignment="Right">
+                <TextBlock Text="{x:Static loc:Strings.Common_Close}" />
+              </Button>
+            </StackPanel>
+          </Border>
+          <Border Classes="inset" Padding="12" IsVisible="{Binding IsClassicEnrollmentDictionaryNameOpen}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{x:Static loc:Strings.Dictionaries_NewDictionary}" FontWeight="SemiBold" />
+              <TextBlock Text="{x:Static loc:Strings.Cards_Name}" Classes="overline" />
+              <TextBox Text="{Binding ClassicEnrollmentDictionaryName}" MaxLength="80"
+                       IsEnabled="{Binding !IsBusy}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Command="{Binding SaveClassicEnrollmentKeysToNewDictionaryCommand}">
+                  <TextBlock Text="{x:Static loc:Strings.Common_Save}" />
+                </Button>
+                <Button Command="{Binding CloseClassicEnrollmentDictionaryNameCommand}">
+                  <TextBlock Text="{x:Static loc:Strings.Common_Close}" />
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
       <Border Classes="card" IsVisible="{Binding IsClassicEnrollmentWriteOpen}">

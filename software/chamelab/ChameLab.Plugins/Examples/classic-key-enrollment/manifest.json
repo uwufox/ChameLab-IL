@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "chamelab.classic-key-enrollment",
+  "name": "Classic key enrollment",
+  "version": "1.0.1",
+  "description": "Capture MIFARE Classic reader authentications, recover candidate keys, trial sector/key combinations, then keep the winner in the slot, save it to the card library, or write it to a blank card.",
+  "icon": "icon.svg",
+  "entryPoint": "main.lua",
+  "permissions": [
+    "device.read",
+    "device.write",
+    "recovery.mfkey32",
+    "library.read",
+    "library.write",
+    "known-keys.write"
+  ],
+  "actions": [
+    {
+      "id": "enroll",
+      "name": "Enrollment wizard",
+      "description": "Run the complete guided enrollment workflow with native dialogs.",
+      "timeoutSeconds": 1800,
+      "inputs": [
+        {
+          "name": "capture_seconds",
+          "label": "Capture duration",
+          "type": "integer",
+          "required": true,
+          "default": 30
+        },
+        {
+          "name": "trial_seconds",
+          "label": "Combination trial timeout",
+          "type": "integer",
+          "required": true,
+          "default": 900
+        }
+      ]
+    },
+    {
+      "id": "enroll_batch",
+      "name": "Enrollment (batch)",
+      "description": "Run enrollment with explicit slot and UID arguments for the terminal or scripts.",
+      "timeoutSeconds": 1800,
+      "inputs": [
+        {
+          "name": "slot",
+          "label": "HF slot",
+          "type": "integer",
+          "required": true,
+          "default": 1
+        },
+        {
+          "name": "uid",
+          "label": "MIFARE Classic UID",
+          "type": "bytes",
+          "required": true,
+          "byteLength": 4,
+          "maxBytes": 4,
+          "default": "00112233"
+        },
+        {
+          "name": "capture_seconds",
+          "label": "Capture duration",
+          "type": "integer",
+          "required": true,
+          "default": 30
+        },
+        {
+          "name": "trial_seconds",
+          "label": "Combination trial timeout",
+          "type": "integer",
+          "required": true,
+          "default": 900
+        },
+        {
+          "name": "card_name",
+          "label": "Card name",
+          "type": "string",
+          "required": true,
+          "default": "Classic enrollment"
+        },
+        {
+          "name": "destination",
+          "label": "Final destination",
+          "type": "choice",
+          "presentation": "radio",
+          "required": true,
+          "default": "library",
+          "choices": [
+            {"value": "slot", "label": "Keep in slot", "description": "Leave the confirmed combination in the emulator slot."},
+            {"value": "library", "label": "Save to card library", "description": "Save the card and Known card keys."},
+            {"value": "blank", "label": "Write to blank card", "description": "Requires interactive UI to open the shared writing dialog."}
+          ]
+        }
+      ]
+    }
+  ]
+}

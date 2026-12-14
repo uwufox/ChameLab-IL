@@ -40,6 +40,8 @@ For device-info, connect first, install the `device-info` example, enable its fi
 
 For a complete device workflow, see the [MFC1K capture example](../software/chamelab/ChameLab.Plugins/Examples/mfc1k-capture/README.md). It generates a random UID, replaces a chosen HF slot with a blank MFC1K, captures reader authentications for the selected duration, recovers keys, and merges them into Known card keys. Its additional permissions are `recovery.mfkey32` and `known-keys.write`.
 
+The [Classic key enrollment example](../software/chamelab/ChameLab.Plugins/Examples/classic-key-enrollment/README.md) packages the complete capture, candidate recovery, combination-trial, card-save, Known-key, and dictionary workflow as one independently installable tool.
+
 Use `plugin list`, `plugin disable --id ID`, `plugin rollback --id ID`, and `plugin remove --id ID` to manage installations. Removal also deletes the plugin's data. Rollback keeps data and requires the restored package to be reviewed and enabled again. Updates retain one previous package and always disable changed bytes, including changes that request no additional permissions. Reimporting identical bytes keeps existing consent. Version ordering is not enforced; the user explicitly chooses each local package.
 
 To delete an installed tool, open the tool and choose the red **Tool details > Delete tool** button. The confirmation names the tool and explains that its saved tool data is removed too. Confirming removes its package, rollback package, consent, and plugin-owned data, then refreshes the Tools list. Cancel leaves the installation intact. Built-in tools have no delete button. Device slots, card-library data, and Known card keys are separate from plugin storage and are not removed.

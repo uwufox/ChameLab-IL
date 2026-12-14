@@ -1230,6 +1230,15 @@
   <data name="Tools_Samples" xml:space="preserve">
     <value>Отсчёты</value>
   </data>
+  <data name="Tools_SaveAsNewCard" xml:space="preserve">
+    <value>Принудительно сохранить как новую карту</value>
+  </data>
+  <data name="Tools_SaveKeysToNewDictionary" xml:space="preserve">
+    <value>Сохранить ключи в новый словарь</value>
+  </data>
+  <data name="Tools_WriteToSlot" xml:space="preserve">
+    <value>Записать в слот</value>
+  </data>
   <data name="Tools_SaveEverySampleAsARaw" xml:space="preserve">
     <value>Сохранить все отсчёты в сырой файл .bin</value>
   </data>

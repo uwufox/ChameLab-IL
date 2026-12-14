@@ -129,6 +129,8 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Equal(Convert.FromHexString("112233445566FF078069FFFFFFFFFFFF"), trailers[0].Data);
         Assert.Equal(59, trailers[1].Block);
         Assert.Equal(Convert.FromHexString("001122334455FF078069FFFFFFFFFFFF"), trailers[1].Data);
+        Assert.Equal("S00 A", combinations[0].Entries[0].PositionLabel);
+        Assert.Equal("112233445566", combinations[0].Entries[0].KeyHex);
     }
 
     [Fact]
@@ -288,6 +290,16 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Contains(transport.Requests, r => r.Command == Command.Mf1SetDetectionEnable && r.Data.SequenceEqual(new byte[] { 0 }));
         Assert.Contains(transport.Requests, r => r.Command == Command.Mf1SetWriteMode && r.Data.SequenceEqual(new byte[] { (byte)EmulatorWriteMode.Normal }));
 
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.ClassicEnrollmentNextCombinationCommand).Execute();
+        Assert.Equal(1, tools.ClassicEnrollmentCombinationIndex);
+        Assert.Equal("BBBBBBBBBBBB",
+            tools.ClassicEnrollmentCurrentCombination!.Entries[1].KeyHex);
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.ClassicEnrollmentPrevCombinationCommand).Execute();
+        Assert.Equal(0, tools.ClassicEnrollmentCombinationIndex);
+        Assert.Equal("AAAAAAAAAAAA",
+            tools.ClassicEnrollmentCurrentCombination!.Entries[1].KeyHex);
+
         // Simulate reader tap via DeviceStateChanged events -> FieldActive = true then false -> auto-advance to index 1.
         transport.Requests.Clear();
         transport.PushUnsolicited(Command.DeviceStateChanged, [1, 2, 0, 1, 0, 15, 0, 90, 0]);
@@ -306,6 +318,8 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.True(tools.IsClassicEnrollmentResult);
         Assert.StartsWith("4/4", tools.ClassicEnrollmentStepLabel);
         Assert.Equal("IL DEADBEEF", tools.ClassicEnrollmentResultName);
+        Assert.Equal("Save as new card", tools.SaveClassicEnrollmentCardLabel);
+        Assert.False(tools.CanSaveClassicEnrollmentCardAsNew);
         Assert.False(tools.IsClassicEnrollmentWriteOpen);
         ((System.Windows.Input.ICommand)tools.ToggleClassicEnrollmentWriteCommand).Execute(null);
         Assert.True(tools.IsClassicEnrollmentWriteOpen);
@@ -323,13 +337,29 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.True(tools.CanSaveClassicEnrollmentKeys);
         Assert.Equal("111111111111\nBBBBBBBBBBBB\n", tools.ClassicEnrollmentConfirmedKeysText());
 
+        ((System.Windows.Input.ICommand)tools.OpenClassicEnrollmentDictionaryNameCommand).Execute(null);
+        Assert.True(tools.IsClassicEnrollmentDictionaryNameOpen);
+        Assert.Equal("ClassicEnrollmentKey", tools.ClassicEnrollmentDictionaryName);
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentKeysToNewDictionaryCommand).Execute();
+        Assert.False(tools.IsClassicEnrollmentDictionaryNameOpen);
         var dicts = await dictionaries.GetAllSummariesAsync();
         var createdDict = Assert.Single(dicts);
-        Assert.Equal("Front Gate", createdDict.Name);
+        Assert.Equal("ClassicEnrollmentKey", createdDict.Name);
         Assert.Equal(2, createdDict.KeyCount);
 
+        ((System.Windows.Input.ICommand)tools.OpenClassicEnrollmentDictionaryNameCommand).Execute(null);
+        Assert.Equal("ClassicEnrollmentKey", tools.ClassicEnrollmentDictionaryName);
+        tools.ClassicEnrollmentDictionaryName = "Front Gate Keys";
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentKeysToNewDictionaryCommand).Execute();
+        Assert.False(tools.IsClassicEnrollmentDictionaryNameOpen);
+        dicts = await dictionaries.GetAllSummariesAsync();
+        createdDict = Assert.Single(dicts, dictionary => dictionary.Name == "Front Gate Keys");
+        Assert.Equal(2, createdDict.KeyCount);
+        Assert.Equal(2, dicts.Count);
+
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentCardCommand).Execute();
+        Assert.Equal("Update card", tools.SaveClassicEnrollmentCardLabel);
+        Assert.True(tools.CanSaveClassicEnrollmentCardAsNew);
         Assert.Single(cards.Cards);
 
         var saved = Assert.Single(cards.Cards);
@@ -457,6 +487,9 @@ public class ClassicEnrollmentEnrollmentTests
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.ConfirmClassicEnrollmentOpenedCommand).Execute();
         Assert.True(tools.IsClassicEnrollmentResult);
         Assert.False(tools.ShowClassicEnrollmentFolderPicker);
+        Assert.Equal("Update card", tools.SaveClassicEnrollmentCardLabel);
+        Assert.True(tools.CanSaveClassicEnrollmentCardAsNew);
+        Assert.True(tools.ClassicEnrollmentWriter.DetectCommand.CanExecute(null));
 
         tools.ClassicEnrollmentResultName = "Office Pass Enrolled";
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentCardCommand).Execute();
@@ -467,6 +500,36 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Equal("Work", updated.Folder);
         Assert.Equal(uid, updated.Data[1][..4]);
         Assert.Equal(Convert.FromHexString("AABBCCDDEEFF"), updated.Data[3][..6]);
+        Assert.True(tools.CanSaveClassicEnrollmentCardAsNew);
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentCardAsNewCommand).Execute();
+        Assert.Equal(2, cards.Cards.Count);
+        var copy = Assert.Single(cards.Cards, c => c.Id != existing.Id);
+        Assert.NotEqual(existing.Id, copy.Id);
+        Assert.NotEqual(updated.Name, copy.Name);
+        Assert.Equal("Work", copy.Folder);
+        Assert.Equal(updated.Uid, copy.Uid);
+        Assert.Equal(updated.Data[3], copy.Data[3]);
+        Assert.Equal(existing.Id, Assert.Single(cards.Cards, c => c.Id == existing.Id).Id);
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.OpenClassicEnrollmentSlotPickerCommand).Execute();
+        Assert.True(tools.IsClassicEnrollmentSlotPickerOpen);
+        Assert.Equal(8, tools.ClassicEnrollmentWriteSlotTargets.Count);
+        Assert.Equal("ClassicEnrollment", tools.ClassicEnrollmentWriteSlotName);
+        var target = Assert.Single(tools.ClassicEnrollmentWriteSlotTargets, slot => slot.Index == 3);
+        transport.Requests.Clear();
+        await ((ReactiveCommand<SlotTargetViewModel, RxVoid>)tools.SelectClassicEnrollmentWriteSlotCommand).Execute(target);
+        Assert.Equal(3, tools.SelectedClassicEnrollmentWriteSlot?.Index);
+        Assert.Empty(transport.Requests);
+        tools.ClassicEnrollmentWriteSlotName = "Lobby emulator";
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.LoadClassicEnrollmentToSlotCommand).Execute();
+        Assert.False(tools.IsClassicEnrollmentSlotPickerOpen);
+        var slotNickRequest = Assert.Single(transport.Requests, request => request.Command == Command.SetSlotTagNick);
+        Assert.Equal("Lobby emulator", Encoding.UTF8.GetString(slotNickRequest.Data[2..]));
+        Assert.Equal("Office Pass Enrolled", tools.ClassicEnrollmentResultCard!.Name);
+        Assert.Contains(transport.Requests,
+            request => request.Command == Command.SetActiveSlot && request.Data.SequenceEqual(new byte[] { 2 }));
+        Assert.Contains(transport.Requests, request => request.Command == Command.SlotDataConfigSave);
 
         await device.DisconnectAsync();
     }
