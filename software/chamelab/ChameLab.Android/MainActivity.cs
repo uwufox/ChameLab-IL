@@ -16,7 +16,7 @@ using ChameLab.Services;
 namespace ChameLab.Android;
 
 [Activity(
-    Label = "ChameLab",
+    Label = "ChameLab IL",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

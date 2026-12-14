@@ -35,5 +35,5 @@
 	<uses-feature android:name="android.hardware.location.gps" android:required="false" />
 	<uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
-	<application android:label="ChameLab" android:icon="@drawable/Icon" />
+	<application android:label="ChameLab IL" android:icon="@drawable/Icon" />
 </manifest>
