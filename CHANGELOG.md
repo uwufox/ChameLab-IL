@@ -9,6 +9,14 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
+### Summary
+
+ - ChameLab: add **Classic key enrollment** to Tools.
+
+### Details
+
+ - ChameLab: add the **Classic key enrollment** tool.
+
 ## [v1.15.79][2026-12-13] · firmware v2.4.47-cl
 
 ### Summary
