@@ -151,7 +151,7 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         SniffTool.Pcf7931 => Strings.Tools_Pcf7931Title,
         SniffTool.Console => Strings.Tools_Console,
         SniffTool.Compare => Strings.Compare_Title,
-        SniffTool.ClassicEnrollment => "Classic key enrollment",
+        SniffTool.ClassicEnrollment => Strings.Tools_ClassicEnrollmentTitle,
         SniffTool.Plugin => SelectedPlugin?.Manifest.Name ?? Strings.Tools_Tools,
         _ => Strings.Tools_SniffLF,
     };

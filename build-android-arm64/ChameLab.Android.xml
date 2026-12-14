@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ChameLab.Android</name>
+    </assembly>
+    <members>
+        <member name="T:ChameLab.Android.AndroidFeedbackPlayer">
+            <summary>Scan sounds through a one-shot AudioTrack (sonification, so it follows the notification volume) and the vibrator.</summary>
+        </member>
+        <member name="T:ChameLab.Android.AndroidMulticast">
+            <summary>
+            Android drops multicast packets (mDNS) to save power unless an app holds a multicast lock:
+            device sync holds one while it runs, to find the user's other devices on the network.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Android.AndroidQrCamera">
+            <summary>
+            QR codes through Google Play services' code scanner: its own full-screen camera view, no camera
+            permission for the app. It returns one code per run, so a series is scanned run after run, with the
+            status (which parts are missing) shown as a toast in between.
+            </summary>
+        </member>
+        <member name="P:ChameLab.Android.AndroidQrCamera.Activity">
+            <summary>The activity the scanner opens over; set by <see cref="T:ChameLab.Android.MainActivity"/>.</summary>
+        </member>
+        <member name="M:ChameLab.Android.AndroidQrCamera.ScanOnceAsync(Xamarin.Google.MLKit.Vision.CodeScanner.IGmsBarcodeScanner)">
+            <summary>One run of the scanner: the code's text, or null when the user backed out.</summary>
+        </member>
+        <member name="T:ChameLab.Android.AndroidUsbCdcHost">
+            <summary>Android USB Host access for the Chameleon's CDC ACM interfaces; no serial driver package needed.</summary>
+        </member>
+        <member name="M:ChameLab.Android.AndroidUsbCdcHost.IsChameleon(Android.Hardware.Usb.UsbDevice)">
+            <summary>The Chameleon's application, or its DFU bootloader (a different USB id) during a firmware update.</summary>
+        </member>
+        <member name="M:ChameLab.Android.Application.InstallerPackage">
+            <summary>The package that installed the app: com.android.vending for Google Play, null for an APK installed by hand.</summary>
+        </member>
+        <member name="M:ChameLab.Android.MainActivity.WatchSurface">
+            <summary>
+            While another activity covers the app (the QR scanner, a file picker), Avalonia's surface is
+            gone and it lays the view out at 1×1 pixel, so whatever changes meanwhile (a card scanned from
+            a QR code) is measured at no width. When the surface comes back, Avalonia measures the view
+            again, but a control measured anew whose place didn't change is not arranged again: its
+            children keep the places of the squeezed layout, drawn over each other. So each time the
+            surface gets its size, the whole view is invalidated, measure and arrange.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Android.Resource">
+            <summary>
+            Android Resource Designer class.
+            Exposes the Android Resource designer assembly into the project Namespace.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Mobile.NordicUart">
+            <summary>
+            Well-known Nordic UART Service (NUS) UUIDs. The Chameleon firmware exposes
+            its command channel over NUS when connected via BLE.
+            </summary>
+        </member>
+        <member name="F:ChameLab.Mobile.NordicUart.Rx">
+            <summary>Central → peripheral (write).</summary>
+        </member>
+        <member name="F:ChameLab.Mobile.NordicUart.Tx">
+            <summary>Peripheral → central (notify).</summary>
+        </member>
+        <member name="T:ChameLab.Mobile.BleTransport">
+            <summary>
+            BLE transport over the Nordic UART Service, for Android and iOS. Notifications
+            on the TX characteristic are buffered into a channel that <see cref="M:ChameLab.Mobile.BleTransport.ReadAsync(System.Memory{System.Byte},System.Threading.CancellationToken)"/>
+            drains; <see cref="M:ChameLab.Mobile.BleTransport.WriteAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> chunks frames to the negotiated MTU on RX.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Mobile.BleScanner">
+            <summary>
+            Scans for nearby Chameleon devices advertising a name beginning with "Chameleon".
+            Nordic UART alone does not identify a Chameleon: unrelated devices use it too.
+            </summary>
+        </member>
+        <member name="F:ChameLab.Mobile.BleScanner.RescanWindow">
+            <summary>Scan window for an explicit Rescan.</summary>
+        </member>
+        <member name="T:ChameLab.Mobile.SecureDfuService">
+            <summary>The nRF5 SDK bootloader's Secure DFU service.</summary>
+        </member>
+        <member name="F:ChameLab.Mobile.SecureDfuService.ControlPoint">
+            <summary>Requests (write with response) and their responses (notify).</summary>
+        </member>
+        <member name="F:ChameLab.Mobile.SecureDfuService.Packet">
+            <summary>Image data (write without response).</summary>
+        </member>
+        <member name="T:ChameLab.Mobile.BleDfuLocator">
+            <summary>
+            Finds the Chameleon's bootloader over BLE. After <c>ENTER_BOOTLOADER</c> it advertises
+            the Secure DFU service as "CU-xxxx" / "CL-xxxx" from the application's address + 1, and
+            puts the application's address in its manufacturer data; either pins down the right
+            device where addresses are visible (Android).
+            </summary>
+        </member>
+        <member name="M:ChameLab.Mobile.BleDfuLocator.Address(System.Guid)">
+            <summary>
+            Plugin.BLE on Android builds ids as <c>00000000-0000-0000-0000-{MAC}</c>, most significant
+            byte first. Elsewhere ids are opaque.
+            </summary>
+        </member>
+        <member name="M:ChameLab.Mobile.BleDfuLocator.Target.IsBootloaderOf(Plugin.BLE.Abstractions.Contracts.IDevice,System.Byte[])">
+            <summary>
+            The bootloader takes the application's address + 1 (least significant byte, no carry), and
+            advertises the application's address after company id 0xFFFF, most significant byte first.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Mobile.BleDfuChannel">
+            <summary>Secure DFU over BLE: requests on the control point, image data on the packet characteristic.</summary>
+        </member>
+        <member name="M:ChameLab.Mobile.BleDfuChannel.DataSizeForMtu(System.Int32,System.Boolean)">
+            <summary>
+            Computes the DFU packet payload size from <see cref="M:Plugin.BLE.Abstractions.Contracts.IDevice.RequestMtuAsync(System.Int32,System.Threading.CancellationToken)"/>.
+            Android returns the negotiated ATT MTU (including the 3-byte ATT header), whereas
+            Plugin.BLE on Apple platforms returns <c>GetMaximumWriteValueLength(WithoutResponse)</c>,
+            which is already the payload length. The nRF5 SDK bootloader's <c>nrf_fstorage_write</c>
+            requires flash writes to be 4-byte aligned, so the payload is rounded down to a multiple of 4.
+            </summary>
+        </member>
+        <member name="F:ChameLab.Mobile.UsbCdcDevice.BootloaderVendorId">
+            <summary>The nRF5 SDK bootloader's USB serial DFU port, which the Chameleon restarts into.</summary>
+        </member>
+        <member name="F:ChameLab.Mobile.UsbCdcDevice.BootloaderProductId">
+            <summary>The nRF5 SDK bootloader's USB serial DFU port, which the Chameleon restarts into.</summary>
+        </member>
+        <member name="T:ChameLab.Mobile.IUsbCdcHost">
+            <summary>The native USB boundary. Opening includes permission, claiming interfaces and CDC setup.</summary>
+        </member>
+        <member name="T:ChameLab.Mobile.UsbCdcDfuLocator">
+            <summary>
+            Finds the Chameleon's DFU bootloader (USB 1915:521F) after it restarts and talks
+            Secure DFU to it over the bootloader's own CDC port, as on the desktop.
+            </summary>
+        </member>
+        <member name="M:ChameLab.Mobile.UsbCdcDfuLocator.#ctor(ChameLab.Mobile.IUsbCdcHost)">
+            <summary>
+            Finds the Chameleon's DFU bootloader (USB 1915:521F) after it restarts and talks
+            Secure DFU to it over the bootloader's own CDC port, as on the desktop.
+            </summary>
+        </member>
+        <member name="T:ChameLab.Mobile.UsbCdcTransport">
+            <summary>CDC byte stream with bounded native transfers, partial writes and buffered packet reads.</summary>
+        </member>
+        <member name="M:ChameLab.Mobile.UsbCdcTransport.#ctor(ChameLab.Mobile.IUsbCdcHost,System.String,System.String)">
+            <summary>CDC byte stream with bounded native transfers, partial writes and buffered packet reads.</summary>
+        </member>
+    </members>
+</doc>

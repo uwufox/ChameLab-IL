@@ -1233,6 +1233,114 @@
   <data name="Tools_SaveAsNewCard" xml:space="preserve">
     <value>Принудительно сохранить как новую карту</value>
   </data>
+  <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
+    <value>Регистрация ключей Classic</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
+    <value>Прописка в IronLogic</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
+    <value>Мастер MIFARE Classic</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSetupHint" xml:space="preserve">
+    <value>Зарегистрируйте карту MIFARE Classic 1K с помощью считывателя.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepSetup" xml:space="preserve">
+    <value>1/4 Карта и слот</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardType" xml:space="preserve">
+    <value>Карта MIFARE Classic 1K</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNewCard" xml:space="preserve">
+    <value>Новая карта</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSavedCard" xml:space="preserve">
+    <value>Сохранённая карта</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentChooseCard" xml:space="preserve">
+    <value>Выбрать карту</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTargetSlot" xml:space="preserve">
+    <value>Целевой слот</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentPrepareStart" xml:space="preserve">
+    <value>Подготовить слот и начать</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCollectHint" xml:space="preserve">
+    <value>Поднесите Chameleon к считывателю, чтобы собрать нонсы.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepCollect" xml:space="preserve">
+    <value>2/4 Сбор данных</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNextEmulate" xml:space="preserve">
+    <value>Далее: эмуляция</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentEmulateHint" xml:space="preserve">
+    <value>Переключайте комбинации, пока считыватель не примет метку.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepEmulate" xml:space="preserve">
+    <value>3/4 Эмуляция комбинаций</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentAutoAdvance" xml:space="preserve">
+    <value>Автоматический перебор</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentPrevious" xml:space="preserve">
+    <value>Предыдущая</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNext" xml:space="preserve">
+    <value>Следующая</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentFieldActive" xml:space="preserve">
+    <value>Поле активно</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentWaitingForReader" xml:space="preserve">
+    <value>Ожидание считывателя</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReaderOpened" xml:space="preserve">
+    <value>Доступ открыт</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepResult" xml:space="preserve">
+    <value>4/4 Результат</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUpdateCard" xml:space="preserve">
+    <value>Обновить карту</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSaveAsNewCard" xml:space="preserve">
+    <value>Сохранить как новую карту</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentWriteToTag" xml:space="preserve">
+    <value>Записать на метку</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStartOver" xml:space="preserve">
+    <value>Начать заново</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUidLengthError" xml:space="preserve">
+    <value>UID должен содержать 4 или 7 байт.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentChooseSourceCardError" xml:space="preserve">
+    <value>Сначала выберите исходную карту.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentConfirmBeforeSlotWriteError" xml:space="preserve">
+    <value>Сначала подтвердите результат регистрации, чтобы загрузить его в слот.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSelectSlotBeforeWriteError" xml:space="preserve">
+    <value>Сначала выберите целевой слот.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNoKeysError" xml:space="preserve">
+    <value>Ключи не собраны.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCombinationCycleRestarted" xml:space="preserve">
+    <value>Перебор комбинаций начат заново.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardSavedAsNew" xml:space="preserve">
+    <value>Карта сохранена как новая: {0}</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardSaved" xml:space="preserve">
+    <value>Карта сохранена: {0}</value>
+  </data>
   <data name="Tools_SaveKeysToNewDictionary" xml:space="preserve">
     <value>Сохранить ключи в новый словарь</value>
   </data>

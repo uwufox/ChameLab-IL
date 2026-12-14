@@ -1236,6 +1236,114 @@
   <data name="Tools_SaveAsNewCard" xml:space="preserve">
     <value>Force save as new card</value>
   </data>
+  <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
+    <value>Classic key enrollment</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
+    <value>Classic Enrollment</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
+    <value>MIFARE Classic Wizard</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSetupHint" xml:space="preserve">
+    <value>Enroll MIFARE Classic 1K with a reader.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepSetup" xml:space="preserve">
+    <value>1/4 Card and slot</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardType" xml:space="preserve">
+    <value>Card (MIFARE Classic 1K)</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNewCard" xml:space="preserve">
+    <value>New card</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSavedCard" xml:space="preserve">
+    <value>Saved card</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentChooseCard" xml:space="preserve">
+    <value>Choose card</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentTargetSlot" xml:space="preserve">
+    <value>Target slot</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentPrepareStart" xml:space="preserve">
+    <value>Prepare slot and start</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCollectHint" xml:space="preserve">
+    <value>Hold or tap the Chameleon against the reader to collect nonces.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepCollect" xml:space="preserve">
+    <value>2/4 Collect data</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNextEmulate" xml:space="preserve">
+    <value>Next: emulate</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentEmulateHint" xml:space="preserve">
+    <value>Cycle combinations until the reader accepts the tag.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepEmulate" xml:space="preserve">
+    <value>3/4 Emulate combinations</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentAutoAdvance" xml:space="preserve">
+    <value>Auto advance</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentFieldActive" xml:space="preserve">
+    <value>Field active</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentWaitingForReader" xml:space="preserve">
+    <value>Waiting for reader</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReaderOpened" xml:space="preserve">
+    <value>Reader opened</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStepResult" xml:space="preserve">
+    <value>4/4 Result</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUpdateCard" xml:space="preserve">
+    <value>Update card</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSaveAsNewCard" xml:space="preserve">
+    <value>Save as new card</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentWriteToTag" xml:space="preserve">
+    <value>Write to tag</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentStartOver" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUidLengthError" xml:space="preserve">
+    <value>UID must contain 4 or 7 bytes.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentChooseSourceCardError" xml:space="preserve">
+    <value>Choose a source card first.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentConfirmBeforeSlotWriteError" xml:space="preserve">
+    <value>Confirm the enrollment before loading it to a slot.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSelectSlotBeforeWriteError" xml:space="preserve">
+    <value>Select a target slot before loading the enrollment.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentNoKeysError" xml:space="preserve">
+    <value>No keys were collected.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCombinationCycleRestarted" xml:space="preserve">
+    <value>Combination cycle restarted.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardSavedAsNew" xml:space="preserve">
+    <value>Card saved as new: {0}</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCardSaved" xml:space="preserve">
+    <value>Card saved: {0}</value>
+  </data>
   <data name="Tools_SaveKeysToNewDictionary" xml:space="preserve">
     <value>Save keys to new dictionary</value>
   </data>

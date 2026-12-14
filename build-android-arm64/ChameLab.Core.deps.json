@@ -1,0 +1,88 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v11.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v11.0": {
+      "ChameLab.Core/1.15.79": {
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "ZXing.Net": "0.16.11"
+        },
+        "runtime": {
+          "ChameLab.Core.dll": {}
+        },
+        "resources": {
+          "de/ChameLab.Core.resources.dll": {
+            "locale": "de"
+          },
+          "es/ChameLab.Core.resources.dll": {
+            "locale": "es"
+          },
+          "fr/ChameLab.Core.resources.dll": {
+            "locale": "fr"
+          },
+          "it/ChameLab.Core.resources.dll": {
+            "locale": "it"
+          },
+          "ja/ChameLab.Core.resources.dll": {
+            "locale": "ja"
+          },
+          "ko/ChameLab.Core.resources.dll": {
+            "locale": "ko"
+          },
+          "pt/ChameLab.Core.resources.dll": {
+            "locale": "pt"
+          },
+          "ru/ChameLab.Core.resources.dll": {
+            "locale": "ru"
+          },
+          "zh-Hans/ChameLab.Core.resources.dll": {
+            "locale": "zh-Hans"
+          }
+        }
+      },
+      "BouncyCastle.Cryptography/2.7.0": {
+        "runtime": {
+          "lib/net6.0/BouncyCastle.Cryptography.dll": {
+            "assemblyVersion": "2.0.0.0",
+            "fileVersion": "2.7.0.16391",
+            "localPath": "BouncyCastle.Cryptography.dll"
+          }
+        }
+      },
+      "ZXing.Net/0.16.11": {
+        "runtime": {
+          "lib/net9.0/zxing.dll": {
+            "assemblyVersion": "0.16.11.0",
+            "fileVersion": "0.16.11.0",
+            "localPath": "zxing.dll"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ChameLab.Core/1.15.79": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "BouncyCastle.Cryptography/2.7.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw==",
+      "path": "bouncycastle.cryptography/2.7.0",
+      "hashPath": "bouncycastle.cryptography.2.7.0.nupkg.sha512"
+    },
+    "ZXing.Net/0.16.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-OZfAVu88hl87BffQ+rlWCj/vLvAhhCK4QnFaoveeF/MY8SjHNSYBQ3qyUEWlPKNgBQGh1syXhCDg10vUnCsqkg==",
+      "path": "zxing.net/0.16.11",
+      "hashPath": "zxing.net.0.16.11.nupkg.sha512"
+    }
+  }
+}

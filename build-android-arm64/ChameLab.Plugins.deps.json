@@ -1,0 +1,140 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v11.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v11.0": {
+      "ChameLab.Plugins/1.15.79": {
+        "dependencies": {
+          "ChameLab.Core": "1.15.79",
+          "LuaCSharp": "0.5.8"
+        },
+        "runtime": {
+          "ChameLab.Plugins.dll": {}
+        }
+      },
+      "BouncyCastle.Cryptography/2.7.0": {
+        "runtime": {
+          "lib/net6.0/BouncyCastle.Cryptography.dll": {
+            "assemblyVersion": "2.0.0.0",
+            "fileVersion": "2.7.0.16391",
+            "localPath": "BouncyCastle.Cryptography.dll"
+          }
+        }
+      },
+      "LuaCSharp/0.5.8": {
+        "dependencies": {
+          "LuaCSharp.Annotations": "0.5.8"
+        },
+        "runtime": {
+          "lib/net10.0/Lua.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0",
+            "localPath": "Lua.dll"
+          }
+        }
+      },
+      "LuaCSharp.Annotations/0.5.8": {
+        "runtime": {
+          "lib/net10.0/Lua.Annotations.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0",
+            "localPath": "Lua.Annotations.dll"
+          }
+        }
+      },
+      "ZXing.Net/0.16.11": {
+        "runtime": {
+          "lib/net9.0/zxing.dll": {
+            "assemblyVersion": "0.16.11.0",
+            "fileVersion": "0.16.11.0",
+            "localPath": "zxing.dll"
+          }
+        }
+      },
+      "ChameLab.Core/1.15.79": {
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "ZXing.Net": "0.16.11"
+        },
+        "runtime": {
+          "ChameLab.Core.dll": {
+            "assemblyVersion": "1.15.79.0",
+            "fileVersion": "1.15.79.0"
+          }
+        },
+        "resources": {
+          "de/ChameLab.Core.resources.dll": {
+            "locale": "de"
+          },
+          "es/ChameLab.Core.resources.dll": {
+            "locale": "es"
+          },
+          "fr/ChameLab.Core.resources.dll": {
+            "locale": "fr"
+          },
+          "it/ChameLab.Core.resources.dll": {
+            "locale": "it"
+          },
+          "ja/ChameLab.Core.resources.dll": {
+            "locale": "ja"
+          },
+          "ko/ChameLab.Core.resources.dll": {
+            "locale": "ko"
+          },
+          "pt/ChameLab.Core.resources.dll": {
+            "locale": "pt"
+          },
+          "ru/ChameLab.Core.resources.dll": {
+            "locale": "ru"
+          },
+          "zh-Hans/ChameLab.Core.resources.dll": {
+            "locale": "zh-Hans"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ChameLab.Plugins/1.15.79": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "BouncyCastle.Cryptography/2.7.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw==",
+      "path": "bouncycastle.cryptography/2.7.0",
+      "hashPath": "bouncycastle.cryptography.2.7.0.nupkg.sha512"
+    },
+    "LuaCSharp/0.5.8": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-2n0x4X8xGRrqDABdNcjeL1RhtCOU6x3UPcU1JZMovhgKVKYvFEkK4Tya72qTmorE5x0p0NgJglM1shA9Cy0tZg==",
+      "path": "luacsharp/0.5.8",
+      "hashPath": "luacsharp.0.5.8.nupkg.sha512"
+    },
+    "LuaCSharp.Annotations/0.5.8": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-aRPtU/pDzXg0ZoN/Dq4+sEN5X+uzn5CH7POdt8/K3pZJYvK+IHTXd/byr+AfSmZliiZoZrDEb316OHxBB5SRVQ==",
+      "path": "luacsharp.annotations/0.5.8",
+      "hashPath": "luacsharp.annotations.0.5.8.nupkg.sha512"
+    },
+    "ZXing.Net/0.16.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-OZfAVu88hl87BffQ+rlWCj/vLvAhhCK4QnFaoveeF/MY8SjHNSYBQ3qyUEWlPKNgBQGh1syXhCDg10vUnCsqkg==",
+      "path": "zxing.net/0.16.11",
+      "hashPath": "zxing.net.0.16.11.nupkg.sha512"
+    },
+    "ChameLab.Core/1.15.79": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

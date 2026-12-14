@@ -400,6 +400,59 @@ public class ClassicEnrollmentEnrollmentTests
     }
 
     [Fact]
+    public void ToolsViewModel_ClassicEnrollmentCardModeSwitchesInRussianLocale()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+            var store = new MemoryKeyValueStore();
+            var tools = new ToolsViewModel(new DeviceService([]), new DictionaryLibrary(store), new CardLibrary(store));
+
+            Assert.True(tools.ClassicEnrollmentNewCard);
+            Assert.False(tools.ClassicEnrollmentExistingCardMode);
+
+            tools.ClassicEnrollmentNewCard = false;
+            Assert.False(tools.ClassicEnrollmentNewCard);
+            Assert.True(tools.ClassicEnrollmentExistingCardMode);
+
+            tools.ClassicEnrollmentExistingCardMode = false;
+            Assert.True(tools.ClassicEnrollmentNewCard);
+            Assert.False(tools.ClassicEnrollmentExistingCardMode);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void ToolsViewModel_ClassicEnrollmentTextIsRussianInRussianLocale()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+            var store = new MemoryKeyValueStore();
+            var tools = new ToolsViewModel(new DeviceService([]), new DictionaryLibrary(store), new CardLibrary(store));
+            tools.OpenClassicEnrollmentCommand.Execute(null);
+
+            Assert.Equal("1/4 Карта и слот", tools.ClassicEnrollmentStepLabel);
+            Assert.Equal("Регистрация ключей Classic", tools.CurrentToolTitle);
+            Assert.Equal("Прописка в IronLogic", ChameLab.Localization.Strings.Tools_ClassicEnrollmentTileTitle);
+            Assert.Equal("Сохранить как новую карту", tools.SaveClassicEnrollmentCardLabel);
+            Assert.Equal("Ожидание считывателя", tools.ClassicEnrollmentCombinationStatus);
+
+            tools.ClassicEnrollmentUidHex = "AA";
+            Assert.Equal("UID должен содержать 4 или 7 байт.", tools.ClassicEnrollmentUidError);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
     public void ToolsViewModel_ClassicEnrollmentSlotCommand_ChangesSelectedSlot()
     {
         var store = new MemoryKeyValueStore();

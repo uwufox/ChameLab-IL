@@ -336,7 +336,7 @@ public sealed partial class ToolsViewModel
         ToolTiles.Add(new(Strings.Tools_Console, Strings.Tools_ConsoleHint, "console", OpenConsoleCommand));
         ToolTiles.Add(new(Strings.Compare_Title, Strings.Compare_TileHint, "compare", OpenCompareCommand,
             blue: true, hint: Strings.Compare_Hint));
-        ToolTiles.Add(new("Classic Enrollment", "MIFARE Classic Wizard", "key",
+        ToolTiles.Add(new(Strings.Tools_ClassicEnrollmentTileTitle, Strings.Tools_ClassicEnrollmentTileHint, "key",
             OpenClassicEnrollmentCommand, amber: true));
         foreach (var plugin in _installedPlugins)
         {

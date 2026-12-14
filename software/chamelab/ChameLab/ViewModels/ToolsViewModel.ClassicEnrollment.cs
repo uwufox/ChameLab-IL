@@ -220,10 +220,10 @@ public sealed partial class ToolsViewModel
 
     public string ClassicEnrollmentStepLabel => _classicEnrollmentStep switch
     {
-        ClassicEnrollmentStep.Setup => "1/4 Card and slot",
-        ClassicEnrollmentStep.Collect => "2/4 Collect data",
-        ClassicEnrollmentStep.Emulate => "3/4 Emulate combinations",
-        _ => "4/4 Result",
+        ClassicEnrollmentStep.Setup => Strings.Tools_ClassicEnrollmentStepSetup,
+        ClassicEnrollmentStep.Collect => Strings.Tools_ClassicEnrollmentStepCollect,
+        ClassicEnrollmentStep.Emulate => Strings.Tools_ClassicEnrollmentStepEmulate,
+        _ => Strings.Tools_ClassicEnrollmentStepResult,
     };
 
     public bool IsClassicEnrollmentSetup => _classicEnrollmentStep == ClassicEnrollmentStep.Setup;
@@ -267,7 +267,7 @@ public sealed partial class ToolsViewModel
         !ClassicEnrollmentNewCard ? null
         : !Hex.TryParse(ClassicEnrollmentUidHex, out var uid) ? Strings.Common_NotHex
         : uid.Length is 4 or 7 ? null
-        : "UID must contain 4 or 7 bytes.";
+        : Strings.Tools_ClassicEnrollmentUidLengthError;
 
     public bool HasClassicEnrollmentSourceCard => _classicEnrollmentSourceCard is not null;
     public string? ClassicEnrollmentSourceCardName => _classicEnrollmentSourceCard?.Name;
@@ -390,8 +390,8 @@ public sealed partial class ToolsViewModel
     }
 
     public string ClassicEnrollmentCombinationStatus => ClassicEnrollmentFieldActive
-        ? "RF"
-        : "Ожидание";
+        ? Strings.Tools_ClassicEnrollmentFieldActive
+        : Strings.Tools_ClassicEnrollmentWaitingForReader;
 
     public bool ClassicEnrollmentSupportsFieldDetect
     {
@@ -524,8 +524,8 @@ public sealed partial class ToolsViewModel
         : FolderPath.Name(_classicEnrollmentResultFolder);
 
     public string SaveClassicEnrollmentCardLabel => _classicEnrollmentCardSaved
-        ? "Update card"
-        : "Save as new card";
+        ? Strings.Tools_ClassicEnrollmentUpdateCard
+        : Strings.Tools_ClassicEnrollmentSaveAsNewCard;
     public bool CanSaveClassicEnrollmentCardAsNew => _classicEnrollmentCardSaved && ClassicEnrollmentResultCard is not null;
 
     // ---- Commands --------------------------------------------------------
@@ -629,9 +629,9 @@ public sealed partial class ToolsViewModel
     private Task LoadClassicEnrollmentToSlotAsync() => RunAsync(async () =>
     {
         var client = _device.Client ?? throw new InvalidOperationException(Strings.Common_ConnectFirst);
-        var card = ClassicEnrollmentResultCard ?? throw new InvalidOperationException("Confirm the enrollment before loading it to a slot.");
+        var card = ClassicEnrollmentResultCard ?? throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentConfirmBeforeSlotWriteError);
         var target = SelectedClassicEnrollmentWriteSlot
-            ?? throw new InvalidOperationException("Select a target slot before loading the enrollment.");
+            ?? throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentSelectSlotBeforeWriteError);
         var slotCard = card.Clone();
         slotCard.Name = string.IsNullOrWhiteSpace(ClassicEnrollmentWriteSlotName)
             ? ClassicEnrollmentInitialSlotName
@@ -732,12 +732,12 @@ public sealed partial class ToolsViewModel
         if (ClassicEnrollmentNewCard)
         {
             if (!Hex.TryParse(ClassicEnrollmentUidHex, out var parsed) || parsed.Length is not (4 or 7))
-                throw new InvalidOperationException("UID must contain 4 or 7 bytes.");
+                throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentUidLengthError);
             uid = parsed;
         }
         else
         {
-            var source = _classicEnrollmentSourceCard ?? throw new InvalidOperationException("Choose a source card first.");
+            var source = _classicEnrollmentSourceCard ?? throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentChooseSourceCardError);
             uid = source.Uid;
             sak = source.Sak;
             atqa = source.Atqa;
@@ -833,7 +833,7 @@ public sealed partial class ToolsViewModel
             .Select(k => new ClassicEnrollmentKeyEntry(k.Sector, k.KeyType, k.Key));
         var axes = ClassicEnrollmentEnrollment.BuildAxes(entries);
         var combos = ClassicEnrollmentEnrollment.BuildCombinations(axes);
-        if (combos.Count == 0) throw new InvalidOperationException("No keys were collected.");
+        if (combos.Count == 0) throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentNoKeysError);
 
         var slot = _classicEnrollmentTargetSlot;
         var firstTrailers = ClassicEnrollmentEnrollment.BuildSlotTrailers(combos[0], _classicEnrollmentSlotCard?.Data);
@@ -890,7 +890,7 @@ public sealed partial class ToolsViewModel
             {
                 ClassicEnrollmentCombinationIndex = index;
                 if (ClassicEnrollmentCombinations.Count > 1 && index == 0)
-                    Notify("Combination cycle restarted.");
+                    Notify(Strings.Tools_ClassicEnrollmentCombinationCycleRestarted);
             });
         }
         catch (OperationCanceledException) { }
@@ -1025,7 +1025,7 @@ public sealed partial class ToolsViewModel
         copy.Name = await _classicEnrollmentCards.FreeNameAsync(name);
         if (ClassicEnrollmentNewCard) copy.Folder = _classicEnrollmentResultFolder;
         await _classicEnrollmentCards.AddAsync(copy);
-        Notify($"Card saved as new: {copy.Name}");
+        Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSavedAsNew, copy.Name));
     });
 
     private async Task RefreshClassicEnrollmentFoldersAsync()
@@ -1076,7 +1076,7 @@ public sealed partial class ToolsViewModel
         {
             ClassicEnrollmentResultName = name;
             this.RaisePropertyChanged(nameof(SaveClassicEnrollmentCardLabel));
-            Notify($"Card saved: {name}");
+            Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSaved, name));
         });
     });
 
@@ -1121,6 +1121,12 @@ public sealed partial class ToolsViewModel
     private void OnClassicEnrollmentLanguageChanged() => DispatchOrRun(() =>
     {
         this.RaisePropertyChanged(nameof(IsClassicEnrollmentVisible));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentStepLabel));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentUidError));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentCombinationStatus));
+        this.RaisePropertyChanged(nameof(SaveClassicEnrollmentCardLabel));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentWriteSelectedSlotLabel));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentFolderLabel));
         if (!IsClassicEnrollmentVisible && IsClassicEnrollment)
         {
             StopClassicEnrollmentBackgroundWork();
