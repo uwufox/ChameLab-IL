@@ -366,7 +366,10 @@ public sealed partial class ToolsViewModel
 
     public string ClassicEnrollmentCombinationProgress => ClassicEnrollmentCombinations.Count == 0
         ? string.Empty
-        : $"{ClassicEnrollmentCombinationIndex + 1}/{ClassicEnrollmentCombinations.Count}";
+        : string.Format(
+            Strings.Tools_ClassicEnrollmentCombinationProgress,
+            ClassicEnrollmentCombinationIndex + 1,
+            ClassicEnrollmentCombinations.Count);
 
     public bool ClassicEnrollmentAutoAdvance
     {
@@ -377,7 +380,7 @@ public sealed partial class ToolsViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             if (!value) _classicEnrollmentAdvanceCts?.Cancel();
         }
-    } = true;
+    } = false;
 
     public bool ClassicEnrollmentFieldActive
     {
@@ -1123,6 +1126,7 @@ public sealed partial class ToolsViewModel
         this.RaisePropertyChanged(nameof(IsClassicEnrollmentVisible));
         this.RaisePropertyChanged(nameof(ClassicEnrollmentStepLabel));
         this.RaisePropertyChanged(nameof(ClassicEnrollmentUidError));
+        this.RaisePropertyChanged(nameof(ClassicEnrollmentCombinationProgress));
         this.RaisePropertyChanged(nameof(ClassicEnrollmentCombinationStatus));
         this.RaisePropertyChanged(nameof(SaveClassicEnrollmentCardLabel));
         this.RaisePropertyChanged(nameof(ClassicEnrollmentWriteSelectedSlotLabel));

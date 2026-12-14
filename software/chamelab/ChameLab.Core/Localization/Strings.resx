@@ -1284,11 +1284,17 @@
   <data name="Tools_ClassicEnrollmentEmulateHint" xml:space="preserve">
     <value>Cycle combinations until the reader accepts the tag.</value>
   </data>
+  <data name="Tools_ClassicEnrollmentEmulateInstructions" xml:space="preserve">
+    <value>Present the Chameleon to the reader to test the current key combination. With auto advance enabled, the next combination is applied after each presentation.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCombinationProgress" xml:space="preserve">
+    <value>Combination {0} of {1}</value>
+  </data>
   <data name="Tools_ClassicEnrollmentStepEmulate" xml:space="preserve">
     <value>3/4 Emulate combinations</value>
   </data>
   <data name="Tools_ClassicEnrollmentAutoAdvance" xml:space="preserve">
-    <value>Auto advance</value>
+    <value>Auto-advance after presentation</value>
   </data>
   <data name="Tools_ClassicEnrollmentPrevious" xml:space="preserve">
     <value>Previous</value>

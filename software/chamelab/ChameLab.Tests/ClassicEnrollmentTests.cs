@@ -236,6 +236,8 @@ public class ClassicEnrollmentEnrollmentTests
         await device.ConnectAsync(new TransportCandidate(TransportKind.Tcp, "test-1", "Test Ultra", "127.0.0.1"));
 
         var tools = new ToolsViewModel(device, dictionaries, cards);
+        Assert.Contains(tools.ToolTiles, tile => ReferenceEquals(tile.Command, tools.OpenClassicEnrollmentCommand));
+        Assert.False(tools.ClassicEnrollmentAutoAdvance);
         tools.OpenClassicEnrollmentCommand.Execute(null);
         Assert.Equal(SniffTool.ClassicEnrollment, tools.Tool);
         Assert.True(tools.IsClassicEnrollmentSetup);
@@ -301,6 +303,7 @@ public class ClassicEnrollmentEnrollmentTests
             tools.ClassicEnrollmentCurrentCombination!.Entries[1].KeyHex);
 
         // Simulate reader tap via DeviceStateChanged events -> FieldActive = true then false -> auto-advance to index 1.
+        tools.ClassicEnrollmentAutoAdvance = true;
         transport.Requests.Clear();
         transport.PushUnsolicited(Command.DeviceStateChanged, [1, 2, 0, 1, 0, 15, 0, 90, 0]);
         await WaitUntilAsync(() => tools.ClassicEnrollmentFieldActive);
@@ -400,6 +403,15 @@ public class ClassicEnrollmentEnrollmentTests
     }
 
     [Fact]
+    public void ToolsViewModel_ClassicEnrollmentTileIsHiddenUntilDeviceConnects()
+    {
+        var store = new MemoryKeyValueStore();
+        var tools = new ToolsViewModel(new DeviceService([]), new DictionaryLibrary(store), new CardLibrary(store));
+
+        Assert.DoesNotContain(tools.ToolTiles, tile => ReferenceEquals(tile.Command, tools.OpenClassicEnrollmentCommand));
+    }
+
+    [Fact]
     public void ToolsViewModel_ClassicEnrollmentCardModeSwitchesInRussianLocale()
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -442,9 +454,19 @@ public class ClassicEnrollmentEnrollmentTests
             Assert.Equal("Прописка в IronLogic", ChameLab.Localization.Strings.Tools_ClassicEnrollmentTileTitle);
             Assert.Equal("Сохранить как новую карту", tools.SaveClassicEnrollmentCardLabel);
             Assert.Equal("Ожидание считывателя", tools.ClassicEnrollmentCombinationStatus);
+            Assert.Equal(
+                "Поднесите Chameleon к считывателю, чтобы проверить текущую комбинацию ключей. Если включён автоматический перебор, после каждого прикладывания будет выбрана следующая комбинация.",
+                ChameLab.Localization.Strings.Tools_ClassicEnrollmentEmulateInstructions);
+            Assert.Equal("Комбинация {0} из {1}", ChameLab.Localization.Strings.Tools_ClassicEnrollmentCombinationProgress);
 
             tools.ClassicEnrollmentUidHex = "AA";
             Assert.Equal("UID должен содержать 4 или 7 байт.", tools.ClassicEnrollmentUidError);
+
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal(
+                "Present the Chameleon to the reader to test the current key combination. With auto advance enabled, the next combination is applied after each presentation.",
+                ChameLab.Localization.Strings.Tools_ClassicEnrollmentEmulateInstructions);
+            Assert.Equal("Combination {0} of {1}", ChameLab.Localization.Strings.Tools_ClassicEnrollmentCombinationProgress);
         }
         finally
         {

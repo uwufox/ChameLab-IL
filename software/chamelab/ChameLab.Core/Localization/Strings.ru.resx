@@ -1281,11 +1281,17 @@
   <data name="Tools_ClassicEnrollmentEmulateHint" xml:space="preserve">
     <value>Переключайте комбинации, пока считыватель не примет метку.</value>
   </data>
+  <data name="Tools_ClassicEnrollmentEmulateInstructions" xml:space="preserve">
+    <value>Поднесите Chameleon к считывателю, чтобы проверить текущую комбинацию ключей. Если включён автоматический перебор, после каждого прикладывания будет выбрана следующая комбинация.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentCombinationProgress" xml:space="preserve">
+    <value>Комбинация {0} из {1}</value>
+  </data>
   <data name="Tools_ClassicEnrollmentStepEmulate" xml:space="preserve">
     <value>3/4 Эмуляция комбинаций</value>
   </data>
   <data name="Tools_ClassicEnrollmentAutoAdvance" xml:space="preserve">
-    <value>Автоматический перебор</value>
+    <value>Автоперебор после прикладывания</value>
   </data>
   <data name="Tools_ClassicEnrollmentPrevious" xml:space="preserve">
     <value>Предыдущая</value>

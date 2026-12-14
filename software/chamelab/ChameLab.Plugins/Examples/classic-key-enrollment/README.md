@@ -22,17 +22,19 @@ In the GUI:
 
 The wizard:
 
-1. Selects an HF slot.
-2. Generates a random 4-byte UID or copies a saved MIFARE Classic 1K UID.
-3. Names the resulting card and confirms replacement.
-4. Uploads a complete blank MFC1K image with UID in block 1, weak PRNG emulation, and capture enabled.
-5. Collects reader authentications until a recoverable pair exists or the deadline is reached.
-6. Recovers sector/key-type candidates with mfkey32.
-7. Trials every Cartesian key assignment in the native field-driven combination panel.
-8. Confirms the winning combination and asks for the final destination:
+1. **Setup:** selects an HF slot and one UID source: random 4-byte generation, manual 4-byte UID, or a saved MIFARE Classic 1K card.
+2. **Collect:** names and replaces the slot, starts key collection, and collects reader nonces until a recoverable pair exists or the deadline is reached.
+3. **Trial:** recovers sector/key-type candidates with mfkey32, shows unique keys as `S00 A  112233445566`, and offers Manual or Automatic combination mode.
+   - Manual mode applies combinations one by one with **Previous**, **Next**, and **Finish** choices.
+   - Automatic mode uses the native field-driven combination panel.
+4. **Final:** confirms the winning combination and asks for the destination:
    - **Write to slot** keeps the confirmed image in the selected HF emulator slot.
    - **Save to card library** reads back the image, saves a card, remembers the actual key positions in Known card keys, and creates a key dictionary.
    - **Write to a blank card** performs the library save and opens the shared card writing dialog for the saved result.
+   - **Keep in slot and save to library** keeps the trial image active and also saves the read-back card.
+   - **Keep in slot and write to blank card** keeps the trial image active and opens the shared card writing dialog.
+   - **Save everywhere** keeps the slot image, saves the card and keys, and opens the shared card writing dialog.
+9. Offers **Start over** or **Exit** after a successful final save. Because Lua plugin invocations own one MIFARE capture session, Start over finishes the current invocation; press **Run** again to begin at slot selection.
 
 Automatic advancement waits for a clear RF field, reader tap entry/removal, and the 850 ms clear interval.
 The last and single combination stays available for explicit success or cancellation.
@@ -54,7 +56,7 @@ chamelab -c "plugin run --id chamelab.classic-key-enrollment --action enroll_bat
 
 The batch action requires an explicit four-byte UID and does not display the field-driven combination picker.
 It captures the full selected duration and applies the first recovered candidate at each sector/key-type position.
-`destination` accepts `slot`, `library`, or `blank`; `blank` requires the interactive wizard and cannot open a physical write dialog in terminal-only batch mode.
+`destination` accepts `slot`, `library`, `blank`, `slot_library`, `slot_blank`, or `slot_library_blank`; blank-card destinations require the interactive wizard and cannot open a physical write dialog in terminal-only batch mode.
 
 ## Limits and device state
 

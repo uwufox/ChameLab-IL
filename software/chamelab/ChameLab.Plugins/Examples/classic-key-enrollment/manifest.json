@@ -3,8 +3,8 @@
   "apiVersion": 1,
   "id": "chamelab.classic-key-enrollment",
   "name": "Classic key enrollment",
-  "version": "1.0.1",
-  "description": "Capture MIFARE Classic reader authentications, recover candidate keys, trial sector/key combinations, then keep the winner in the slot, save it to the card library, or write it to a blank card.",
+  "version": "1.0.6",
+  "description": "Capture MIFARE Classic reader authentications, recover candidate keys, trial sector/key combinations, then keep the winner in the slot, save it to the card library, write it to a blank card, or combine these destinations.",
   "icon": "icon.svg",
   "entryPoint": "main.lua",
   "permissions": [
@@ -91,7 +91,10 @@
           "choices": [
             {"value": "slot", "label": "Keep in slot", "description": "Leave the confirmed combination in the emulator slot."},
             {"value": "library", "label": "Save to card library", "description": "Save the card and Known card keys."},
-            {"value": "blank", "label": "Write to blank card", "description": "Requires interactive UI to open the shared writing dialog."}
+            {"value": "blank", "label": "Write to blank card", "description": "Requires interactive UI to open the shared writing dialog."},
+            {"value": "slot_library", "label": "Keep in slot and save to library", "description": "Keep the trial result in the emulator slot and save the card."},
+            {"value": "slot_blank", "label": "Keep in slot and write to blank card", "description": "Keep the trial result and open the shared writing dialog."},
+            {"value": "slot_library_blank", "label": "Save everywhere", "description": "Keep in slot, save to library, and open the blank-card writer."}
           ]
         }
       ]

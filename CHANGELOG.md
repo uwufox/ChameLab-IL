@@ -12,12 +12,10 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 ### Summary
 
  - ChameLab: add **Classic key enrollment** to Tools.
- - ChameLab: add a final destination choice to the Classic key enrollment plugin.
 
 ### Details
 
  - ChameLab: add the **Classic key enrollment** tool.
- - ChameLab: let the Classic key enrollment plugin keep the confirmed card in the selected slot, save it to the card library, or open the shared writer for a blank card after saving.
 
 ## [v1.15.79][2026-12-13] · firmware v2.4.47-cl
 

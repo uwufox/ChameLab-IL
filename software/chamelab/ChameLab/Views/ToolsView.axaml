@@ -678,37 +678,75 @@
       <TextBlock Text="{Binding ClassicEnrollmentStepLabel}" FontWeight="SemiBold" />
       <Border Classes="card">
         <StackPanel Spacing="12">
+          <Border Classes="inset">
+            <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentEmulateInstructions}"
+                       TextWrapping="Wrap" />
+          </Border>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Text="{Binding ClassicEnrollmentCombinationProgress}" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="1" Text="{Binding ClassicEnrollmentCombinationStatus}"
-                       Classes="caption" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ClassicEnrollmentCombinationProgress}" FontWeight="SemiBold"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Classes="inset" Padding="10,4">
+              <TextBlock Text="{Binding ClassicEnrollmentCombinationStatus}" Classes="caption"
+                         MaxWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+            </Border>
           </Grid>
-          <Border Classes="fieldpill" Classes.active="{Binding ClassicEnrollmentFieldActive}" />
-          <ItemsControl ItemsSource="{Binding ClassicEnrollmentCurrentComboEntries}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
-                  <TextBlock Text="{Binding PositionLabel}" Classes="mono" />
-                  <TextBlock Grid.Column="1" Text="{Binding KeyHex}" Classes="mono"
-                             Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}"
-                             FontWeight="SemiBold" TextWrapping="Wrap" />
+          <Border Classes="inset">
+            <ItemsControl ItemsSource="{Binding ClassicEnrollmentCurrentComboEntries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
+                    <TextBlock Text="{Binding PositionLabel}" Classes="mono" />
+                    <TextBlock Grid.Column="1" Text="{Binding KeyHex}" Classes="mono"
+                               Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}"
+                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="10"
+                IsVisible="{Binding HasMultipleClassicEnrollmentCombinations}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentAutoAdvance}"
+                         TextWrapping="Wrap" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ClassicEnrollmentAutoAdvance}"
+                            VerticalAlignment="Center" />
+            </Grid>
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+              <Button Command="{Binding ClassicEnrollmentPrevCombinationCommand}"
+                      HorizontalContentAlignment="Stretch">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                  <PathIcon Data="{StaticResource Icon.back}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{x:Static loc:Strings.Tools_ClassicEnrollmentPrevious}"
+                             TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding HasMultipleClassicEnrollmentCombinations}">
-            <ToggleSwitch Grid.Column="0" IsChecked="{Binding ClassicEnrollmentAutoAdvance}" Content="{x:Static loc:Strings.Tools_ClassicEnrollmentAutoAdvance}" />
-            <Button Grid.Column="1" Command="{Binding ClassicEnrollmentPrevCombinationCommand}" Content="{x:Static loc:Strings.Tools_ClassicEnrollmentPrevious}" />
-            <Button Grid.Column="2" Command="{Binding ClassicEnrollmentNextCombinationCommand}" Content="{x:Static loc:Strings.Tools_ClassicEnrollmentNext}" />
+              </Button>
+              <Button Grid.Column="1" Command="{Binding ClassicEnrollmentNextCombinationCommand}"
+                      HorizontalContentAlignment="Stretch">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentNext}"
+                             TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
+                  <PathIcon Grid.Column="1" Data="{StaticResource Icon.refresh}" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </Grid>
           </Grid>
         </StackPanel>
       </Border>
       <c:ActionRow HorizontalAlignment="Right">
         <Button Command="{Binding ClassicEnrollmentBackToSetupCommand}" c:ActionRow.Priority="0">
-          <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentBack}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.back}" />
+            <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentBack}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
         <Button Classes="accent" Command="{Binding ConfirmClassicEnrollmentOpenedCommand}" c:ActionRow.Priority="1">
-          <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentReaderOpened}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.check}" />
+            <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentReaderOpened}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
         </Button>
       </c:ActionRow>
     </StackPanel>
