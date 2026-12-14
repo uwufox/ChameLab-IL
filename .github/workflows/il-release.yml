@@ -56,9 +56,20 @@ jobs:
             echo "::error::Tag $tag points to a different commit"
             exit 1
           fi
-          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null || true)
-          if [[ -n $release && $(jq -r '.draft' <<< "$release") != true ]]; then
-            echo "::error::A published release already exists for $tag; refusing to replace it"
+          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>&1); then
+            if ! jq -e 'type == "object" and (.draft | type == "boolean")' <<< "$release" >/dev/null; then
+              echo "::error::Unexpected response while checking existing release for $tag; expected a JSON object with a boolean draft field"
+              exit 1
+            fi
+            if [[ $(jq -r '.draft' <<< "$release") == false ]]; then
+              echo "::error::A published release already exists for $tag; refusing to replace it"
+              exit 1
+            fi
+          elif [[ $release == *"HTTP 404"* ]]; then
+            echo "No existing release found for $tag. Continuing."
+          else
+            echo "::error::Failed to check existing release for $tag"
+            echo "$release"
             exit 1
           fi
           firmware_version=$(tr -d '\r\n' < firmware/VERSION)
