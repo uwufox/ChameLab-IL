@@ -489,6 +489,9 @@
   <data name="Chameleon_BleAddressHeader" xml:space="preserve">
     <value>Адрес BLE</value>
   </data>
+  <data name="Chameleon_ToggleIdentifierVisibility" xml:space="preserve">
+    <value>Нажмите, чтобы показать или скрыть</value>
+  </data>
   <data name="Chameleon_DeviceSettingsDescription" xml:space="preserve">
     <value>Режимы, анимация, кнопки, таймауты</value>
   </data>

@@ -492,6 +492,9 @@
   <data name="Chameleon_BleAddressHeader" xml:space="preserve">
     <value>BLE address</value>
   </data>
+  <data name="Chameleon_ToggleIdentifierVisibility" xml:space="preserve">
+    <value>Select to show or hide</value>
+  </data>
   <data name="Chameleon_DeviceSettingsDescription" xml:space="preserve">
     <value>Modes, animation, buttons, timeouts</value>
   </data>

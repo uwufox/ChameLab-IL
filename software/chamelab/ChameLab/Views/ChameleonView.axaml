@@ -54,6 +54,17 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,1,0,-1" />
     </Style>
+    <Style Selector="Button.identifier">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.identifier:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
   </UserControl.Styles>
 
   <Grid IsEnabled="{Binding !IsConfirmingDanger}">
@@ -264,9 +275,19 @@
           <StackPanel Spacing="8">
             <Grid Classes="deviceinfo" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
               <TextBlock Text="{x:Static loc:Strings.Chameleon_ChipIdHeader}" Classes="caption" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding Info?.ChipId, TargetNullValue='-'}" Classes="mono" />
+              <Button Grid.Column="1" Classes="identifier" Command="{Binding ToggleChipIdVisibilityCommand}"
+                      IsEnabled="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      ToolTip.Tip="{x:Static loc:Strings.Chameleon_ToggleIdentifierVisibility}"
+                      AutomationProperties.Name="{x:Static loc:Strings.Chameleon_ChipIdHeader}">
+                <TextBlock Text="{Binding DisplayChipId}" Classes="mono" />
+              </Button>
               <TextBlock Grid.Row="1" Text="{x:Static loc:Strings.Chameleon_BleAddressHeader}" Classes="caption" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info?.Address, TargetNullValue='-'}" Classes="mono" />
+              <Button Grid.Row="1" Grid.Column="1" Classes="identifier" Command="{Binding ToggleBleAddressVisibilityCommand}"
+                      IsEnabled="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      ToolTip.Tip="{x:Static loc:Strings.Chameleon_ToggleIdentifierVisibility}"
+                      AutomationProperties.Name="{x:Static loc:Strings.Chameleon_BleAddressHeader}">
+                <TextBlock Text="{Binding DisplayBleAddress}" Classes="mono" />
+              </Button>
               <TextBlock Grid.Row="2" Text="{x:Static loc:Strings.Chameleon_FirmwareHeader}" Classes="caption" VerticalAlignment="Center" />
               <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Firmware.CurrentVersion}" Classes="mono" />

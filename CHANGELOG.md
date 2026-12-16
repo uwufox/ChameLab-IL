@@ -9,6 +9,8 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
+ - ChameLab IL: hide the device chip ID and BLE address by default; select either value to show or hide it.
+
 ## [v1.15.82][2026-12-15] · firmware v2.4.47-cl
 
 ### Summary

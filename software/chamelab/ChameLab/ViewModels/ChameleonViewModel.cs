@@ -41,6 +41,8 @@ public sealed class ChameleonViewModel : PageViewModelBase
     private DeviceBackup? _pendingImportBackup;
     private string? _pendingImportFileName;
     private bool _reloadQueued;
+    private bool _showChipId;
+    private bool _showBleAddress;
 
     public ChameleonViewModel(DeviceService device, CardLibrary cards, FirmwareUpdateViewModel firmware) : base(() => Strings.Nav_Chameleon, "dashboard")
     {
@@ -66,6 +68,16 @@ public sealed class ChameleonViewModel : PageViewModelBase
         AskFactoryResetCommand = ReactiveCommand.Create(() => { PendingDanger = ChameleonDangerAction.FactoryReset; });
         ExportDeviceCommand = ReactiveCommand.CreateFromTask(ExportDeviceAsync);
         ImportDeviceCommand = ReactiveCommand.CreateFromTask(PickImportDeviceAsync);
+        ToggleChipIdVisibilityCommand = ReactiveCommand.Create(() =>
+        {
+            _showChipId = !_showChipId;
+            this.RaisePropertyChanged(nameof(DisplayChipId));
+        });
+        ToggleBleAddressVisibilityCommand = ReactiveCommand.Create(() =>
+        {
+            _showBleAddress = !_showBleAddress;
+            this.RaisePropertyChanged(nameof(DisplayBleAddress));
+        });
         CancelDangerCommand = ReactiveCommand.Create(() => { PendingDanger = ChameleonDangerAction.None; });
         ConfirmDangerCommand = ReactiveCommand.CreateFromTask(ConfirmDangerAsync);
 
@@ -109,6 +121,7 @@ public sealed class ChameleonViewModel : PageViewModelBase
             if (s == ConnectionState.Connected) return;
             _reloadQueued = false;
             IsDeviceInfoExpanded = false;
+            HideDeviceIdentifiers();
             CancelBatteryRetry();
             Battery = null;
             PendingDanger = ChameleonDangerAction.None;
@@ -217,8 +230,28 @@ public sealed class ChameleonViewModel : PageViewModelBase
     public DeviceInfo? Info
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            if (field?.ChipId != value?.ChipId || field?.Address != value?.Address)
+                HideDeviceIdentifiers();
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(DisplayChipId));
+            this.RaisePropertyChanged(nameof(DisplayBleAddress));
+        }
     }
+
+    private void HideDeviceIdentifiers()
+    {
+        _showChipId = false;
+        _showBleAddress = false;
+        this.RaisePropertyChanged(nameof(DisplayChipId));
+        this.RaisePropertyChanged(nameof(DisplayBleAddress));
+    }
+
+    public string DisplayChipId => Info is null ? "-" : _showChipId ? Info.ChipId : "********";
+    public string DisplayBleAddress => Info is null ? "-" : _showBleAddress ? Info.Address : "********";
+    public ICommand ToggleChipIdVisibilityCommand { get; }
+    public ICommand ToggleBleAddressVisibilityCommand { get; }
 
     public BatteryInfo? Battery
     {

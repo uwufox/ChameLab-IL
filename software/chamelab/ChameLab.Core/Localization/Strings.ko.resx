@@ -1011,6 +1011,9 @@
   <data name="Chameleon_BleAddressHeader" xml:space="preserve">
     <value>BLE 주소</value>
   </data>
+  <data name="Chameleon_ToggleIdentifierVisibility" xml:space="preserve">
+    <value>선택하여 표시하거나 숨기기</value>
+  </data>
   <data name="Chameleon_BluetoothPairing" xml:space="preserve">
     <value>블루투스 페어링</value>
   </data>

@@ -20,6 +20,56 @@ namespace ChameLab.Tests;
 public sealed class DeviceBackupTests
 {
     [Fact]
+    public void DeviceIdentifiersAreHiddenUntilIndividuallySelected()
+    {
+        var store = new MemoryKeyValueStore();
+        var device = new DeviceService([]);
+        var firmware = new FirmwareUpdateViewModel(device, new FirmwareUpdateService(device, []), store);
+        var vm = new ChameleonViewModel(device, new CardLibrary(store), firmware);
+        var infoProperty = typeof(ChameleonViewModel).GetProperty(nameof(ChameleonViewModel.Info))!;
+        var info = new DeviceInfo
+        {
+            FirmwareVersion = "2.4",
+            GitVersion = "v2.4.0",
+            Model = DeviceModel.Ultra,
+            ChipId = "0123456789ABCDEF",
+            Address = "AABBCCDDEEFF",
+        };
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.Equal("-", vm.DisplayChipId);
+        Assert.Equal("-", vm.DisplayBleAddress);
+        infoProperty.SetValue(vm, info);
+        Assert.Equal("********", vm.DisplayChipId);
+        Assert.Equal("********", vm.DisplayBleAddress);
+        Assert.Contains(nameof(vm.DisplayChipId), changed);
+        Assert.Contains(nameof(vm.DisplayBleAddress), changed);
+
+        changed.Clear();
+        vm.ToggleChipIdVisibilityCommand.Execute(null);
+        Assert.Equal(info.ChipId, vm.DisplayChipId);
+        Assert.Equal("********", vm.DisplayBleAddress);
+        Assert.Contains(nameof(vm.DisplayChipId), changed);
+        vm.ToggleBleAddressVisibilityCommand.Execute(null);
+        Assert.Equal(info.Address, vm.DisplayBleAddress);
+
+        infoProperty.SetValue(vm, info with { FirmwareVersion = "2.5" });
+        Assert.Equal(info.ChipId, vm.DisplayChipId);
+        Assert.Equal(info.Address, vm.DisplayBleAddress);
+        vm.ToggleChipIdVisibilityCommand.Execute(null);
+        Assert.Equal("********", vm.DisplayChipId);
+        Assert.Equal(info.Address, vm.DisplayBleAddress);
+
+        infoProperty.SetValue(vm, info with { ChipId = "FEDCBA9876543210" });
+        Assert.Equal("********", vm.DisplayChipId);
+        Assert.Equal("********", vm.DisplayBleAddress);
+        infoProperty.SetValue(vm, null);
+        Assert.Equal("-", vm.DisplayChipId);
+        Assert.Equal("-", vm.DisplayBleAddress);
+    }
+
+    [Fact]
     public void DeviceBackupRoundTripsThroughJson()
     {
         var mfcCard = new CardSave
