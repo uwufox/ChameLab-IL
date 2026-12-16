@@ -22,8 +22,8 @@ In the GUI:
 
 The wizard:
 
-1. **Setup:** selects an HF slot and one UID source: random 4-byte generation, manual 4-byte UID, or a saved MIFARE Classic 1K card.
-2. **Collect:** names and replaces the slot, starts key collection, and collects reader nonces until a recoverable pair exists or the deadline is reached.
+1. **Setup:** uses a native dropdown slot selector and one UID source: random 4-byte generation, manual 4-byte UID, or a saved MIFARE Classic 1K card.
+2. **Collect:** replaces the slot, starts key collection, and collects reader nonces until a recoverable pair exists or the deadline is reached.
 3. **Trial:** recovers sector/key-type candidates with mfkey32, shows unique keys as `S00 A  112233445566`, and offers Manual or Automatic combination mode.
    - Manual mode applies combinations one by one with **Previous**, **Next**, and **Finish** choices.
    - Automatic mode uses the native field-driven combination panel.

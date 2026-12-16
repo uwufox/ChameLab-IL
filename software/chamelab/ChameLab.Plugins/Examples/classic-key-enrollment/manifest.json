@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "chamelab.classic-key-enrollment",
   "name": "Classic key enrollment",
-  "version": "1.0.6",
+  "version": "1.0.8",
   "description": "Capture MIFARE Classic reader authentications, recover candidate keys, trial sector/key combinations, then keep the winner in the slot, save it to the card library, write it to a blank card, or combine these destinations.",
   "icon": "icon.svg",
   "entryPoint": "main.lua",
