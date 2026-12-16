@@ -1249,10 +1249,10 @@
     <value>Force save as new card</value>
   </data>
   <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
-    <value>Classic key enrollment</value>
+    <value>NFC KeyEnrollment IronLogic</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
-    <value>Classic Enrollment</value>
+    <value>NFC KeyEnrollment IronLogic</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
     <value>MIFARE Classic Wizard</value>

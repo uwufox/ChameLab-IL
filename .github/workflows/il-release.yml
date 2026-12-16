@@ -195,7 +195,7 @@ jobs:
           {
             echo "ChameLab IL v$APP_VERSION with firmware v$FW_VERSION."
             echo
-            echo "IL features include Classic Enrollment and a configurable slot list style."
+            echo "IL features include NFC KeyEnrollment IronLogic and a configurable slot list style."
             echo
             cat "$RUNNER_TEMP/changelog-summary.md"
             echo

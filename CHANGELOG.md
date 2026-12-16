@@ -13,13 +13,13 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ### Summary
 
- - ChameLab IL: **Classic Enrollment and slot styles** - use the built-in MIFARE Classic enrollment wizard and choose between modern and classic slot layouts on supported platforms.
+ - ChameLab IL: **NFC KeyEnrollment IronLogic and slot styles** - use the built-in MIFARE Classic enrollment wizard and choose between modern and classic slot layouts on supported platforms.
  - ChameLab IL: **Update sources and Windows setup** - choose Stable IL or Stable official; download and open the Windows installer directly from the app.
  - ChameLab: **Android stability and safer error handling** - prevent background polling crashes and report errors across navigation, card and dictionary actions, HF recovery, and sync without closing the app.
 
 ### Details
 
- - ChameLab IL: use the Classic Enrollment wizard to prepare a slot, collect reader authentications, try recovered key combinations, and save or write the resulting card.
+ - ChameLab IL: use the NFC KeyEnrollment IronLogic wizard to prepare a slot, collect reader authentications, try recovered key combinations, and save or write the resulting card.
  - ChameLab IL: choose the modern or classic slot layout in settings on platforms other than Windows; the modern layout remains the default.
  - ChameLab IL: check stable releases from the IL fork by default, or select the original project's stable releases. An official update may replace IL-specific features.
  - ChameLab IL: download and verify the selected Windows installer from the app and open it without a browser. The setup welcome screen identifies the application as ChameLab IL.

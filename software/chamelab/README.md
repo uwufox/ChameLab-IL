@@ -104,7 +104,7 @@ Release Android APKs require the repository secrets `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. The release job fails if these are
 missing rather than publishing an APK signed with a disposable debug key. The iOS IPA is
 for sideloading and is not an App Store-signed package. The workflow does not upload to
-Google Play or deploy the website. Classic Enrollment strings fall back to English in
+Google Play or deploy the website. NFC KeyEnrollment IronLogic strings fall back to English in
 languages other than Russian until those translations are available.
 
 ## Architecture
