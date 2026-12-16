@@ -399,6 +399,11 @@ jobs:
           # but can't be updated in place by an APK signed on another runner.
           if [[ -n $KEYSTORE ]]; then
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" \
+              -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD >/dev/null; then
+              echo "::error::Android signing keystore, alias, or password is invalid"
+              exit 1
+            fi
             {
               echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore -p:AndroidSigningKeyAlias=$KEY_ALIAS -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD"
             } >> "$GITHUB_OUTPUT"
@@ -418,6 +423,7 @@ jobs:
               -p:ApplicationDisplayVersion=${{ needs.version.outputs.version }} \
               -p:ApplicationVersion=${{ needs.version.outputs.android-code }} \
               ${{ steps.signing.outputs.args }} \
+              -v:normal \
               -o "publish/$rid"
             cp publish/"$rid"/*-Signed.apk "chamelab-$rid.apk"
           done

@@ -77,12 +77,11 @@ The application version is defined by `VersionPrefix` in `Directory.Build.props`
 Pushes and pull requests targeting `IL` run checks and platform builds without publishing
 to GitHub Releases, Google Play, Pages, or GHCR.
 
-The `IL build and draft release` workflow builds the CLI, firmware and GUI, collects the
-release assets, adds SHA-256 checksums, and creates a **draft** GitHub Release. It never
-publishes the release automatically; review and publish the draft manually. To trigger it
-without changing the original `main` branch, push a tag matching the version, for example
-`il-v1.15.79`. The workflow does not publish to Google Play, GHCR, GitHub Pages, or
-external announcement services. Other upstream workflows with those side effects are
+The `IL build and release` workflow builds the CLI, firmware and GUI, collects the
+release assets, adds SHA-256 checksums, and publishes a GitHub Release after all checks
+and builds succeed and all assets are uploaded. To trigger it without changing the original
+`main` branch, push a tag matching the version, for example `il-v1.15.82`. The workflow does
+not publish to Google Play, GHCR, GitHub Pages, or external announcement services. Other upstream workflows with those side effects are
 retained under [`../../.github/workflow-archive/`](../../.github/workflow-archive/) and
 are not executable by GitHub Actions.
 
@@ -96,7 +95,8 @@ Release Android APKs require the repository secrets `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`. The release job fails if these are
 missing rather than publishing an APK signed with a disposable debug key. The iOS IPA is
 for sideloading and is not an App Store-signed package. The workflow does not upload to
-Google Play or deploy the website.
+Google Play or deploy the website. Classic Enrollment strings fall back to English in
+languages other than Russian until those translations are available.
 
 ## Architecture
 

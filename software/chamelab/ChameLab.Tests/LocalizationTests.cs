@@ -9,19 +9,71 @@ using Xunit;
 
 namespace ChameLab.Tests;
 
-/// <summary>Every translation covers every English string, with the same format placeholders.</summary>
+/// <summary>Translations cover English strings or use the documented wizard fallback.</summary>
 public sealed partial class LocalizationTests
 {
     public static TheoryData<string> Translations => ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh-Hans"];
 
+    private static readonly HashSet<string> ClassicEnrollmentEnglishFallback =
+    [
+        "Tools_SaveAsNewCard",
+        "Tools_ClassicEnrollmentTitle",
+        "Tools_ClassicEnrollmentTileTitle",
+        "Tools_ClassicEnrollmentTileHint",
+        "Tools_ClassicEnrollmentBack",
+        "Tools_ClassicEnrollmentSetupHint",
+        "Tools_ClassicEnrollmentStepSetup",
+        "Tools_ClassicEnrollmentCardType",
+        "Tools_ClassicEnrollmentNewCard",
+        "Tools_ClassicEnrollmentSavedCard",
+        "Tools_ClassicEnrollmentChooseCard",
+        "Tools_ClassicEnrollmentTargetSlot",
+        "Tools_ClassicEnrollmentPrepareStart",
+        "Tools_ClassicEnrollmentCollectHint",
+        "Tools_ClassicEnrollmentStepCollect",
+        "Tools_ClassicEnrollmentNextEmulate",
+        "Tools_ClassicEnrollmentEmulateHint",
+        "Tools_ClassicEnrollmentEmulateInstructions",
+        "Tools_ClassicEnrollmentCombinationProgress",
+        "Tools_ClassicEnrollmentStepEmulate",
+        "Tools_ClassicEnrollmentAutoAdvance",
+        "Tools_ClassicEnrollmentPrevious",
+        "Tools_ClassicEnrollmentNext",
+        "Tools_ClassicEnrollmentFieldActive",
+        "Tools_ClassicEnrollmentWaitingForReader",
+        "Tools_ClassicEnrollmentReaderOpened",
+        "Tools_ClassicEnrollmentStepResult",
+        "Tools_ClassicEnrollmentUpdateCard",
+        "Tools_ClassicEnrollmentSaveAsNewCard",
+        "Tools_ClassicEnrollmentWriteToTag",
+        "Tools_ClassicEnrollmentStartOver",
+        "Tools_ClassicEnrollmentUidLengthError",
+        "Tools_ClassicEnrollmentChooseSourceCardError",
+        "Tools_ClassicEnrollmentConfirmBeforeSlotWriteError",
+        "Tools_ClassicEnrollmentSelectSlotBeforeWriteError",
+        "Tools_ClassicEnrollmentNoKeysError",
+        "Tools_ClassicEnrollmentCombinationCycleRestarted",
+        "Tools_ClassicEnrollmentCardSavedAsNew",
+        "Tools_ClassicEnrollmentCardSaved",
+        "Tools_SaveKeysToNewDictionary",
+        "Tools_WriteToSlot",
+    ];
+
     [Theory]
     [MemberData(nameof(Translations))]
-    public void Translation_HasEveryString(string language)
+    public void Translation_HasEveryStringOrFallsBackForClassicEnrollment(string language)
     {
         var english = Read(CultureInfo.InvariantCulture);
-        var translated = Read(CultureInfo.GetCultureInfo(language));
+        var culture = CultureInfo.GetCultureInfo(language);
+        var translated = Read(culture);
+        var missing = english.Keys.Except(translated.Keys).Order().ToArray();
 
-        Assert.Empty(english.Keys.Except(translated.Keys).Order());
+        Assert.All(missing, key =>
+        {
+            Assert.Contains(key, ClassicEnrollmentEnglishFallback);
+            Assert.NotEqual("ru", language);
+            Assert.Equal(english[key], Strings.ResourceManager.GetString(key, culture));
+        });
         Assert.Empty(translated.Keys.Except(english.Keys).Order());
     }
 

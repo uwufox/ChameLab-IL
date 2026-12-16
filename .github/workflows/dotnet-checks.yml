@@ -2,11 +2,6 @@ name: .NET client checks
 
 on:
   workflow_call:
-  push:
-    branches: [IL]
-    paths:
-      - 'software/**'
-      - '.github/workflows/**'
   pull_request:
     branches: [IL]
     paths:

@@ -1230,10 +1230,13 @@ public partial class MifareWorkflowTests
         var store = new MemoryKeyValueStore();
         var known = new KnownCardKeys(store);
         using var stop = new CancellationTokenSource();
+        var releaseReply = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holdReply = 0;
         var counter = 0;
         var transport = new CardTransport
         {
             Prng = MifareClassicPrngType.Hard,
+            BeforeReadReply = _ => Volatile.Read(ref holdReply) == 1 ? releaseReply.Task : Task.CompletedTask,
             Response = request => request.Command switch
             {
                 Command.GetDeviceCapabilities => (Status.Success, [0x07, 0xdd]),
@@ -1246,15 +1249,20 @@ public partial class MifareWorkflowTests
             {
                 if (request.Command != Command.Mf1AuthOneKeyBlock || request.Data[1] != 7) return;
                 Assert.Equal(new byte[6], Assert.Single(new KnownCardKeys(store).ForUid(dump.Uid)));
+                Volatile.Write(ref holdReply, 1);
                 stop.Cancel();
             },
         };
         await using var connection = new ChameleonConnection(transport);
         await connection.OpenAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new MifareKeyRecovery(new ChameleonClient(connection), new HardnestedEngine(), known)
-                .RecoverAsync(dump, MifareRecoveryMethod.Hardnested, ct: stop.Token));
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                new MifareKeyRecovery(new ChameleonClient(connection), new HardnestedEngine(), known)
+                    .RecoverAsync(dump, MifareRecoveryMethod.Hardnested, ct: stop.Token));
+        }
+        finally { releaseReply.TrySetResult(); }
 
         Assert.Equal(new byte[6], dump.KeyB[0]);
         Assert.Null(dump.KeyA[1]);

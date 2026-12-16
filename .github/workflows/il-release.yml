@@ -1,4 +1,4 @@
-name: IL build and draft release
+name: IL build and release
 
 on:
   push:
@@ -118,8 +118,8 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
-  create_draft:
-    name: Assemble assets and create draft
+  create_release:
+    name: Assemble assets and publish release
     needs: [release_info, checks, firmware, client, gui]
     runs-on: ubuntu-latest
     permissions:
@@ -175,7 +175,7 @@ jobs:
             release && /^## / { exit }
             release && /^### Summary[[:space:]]*$/ { summary = 1; next }
             summary && /^### / { exit }
-            summary && /^[[:space:]]*-/ { sub(/^[[:space:]]*/, ""); print "- " $0 }
+            summary && /^[[:space:]]*-/ { sub(/^[[:space:]]*/, ""); print }
           ' CHANGELOG.md > "$RUNNER_TEMP/changelog-summary.md"
           if [[ ! -s "$RUNNER_TEMP/changelog-summary.md" ]]; then
             echo "::error::CHANGELOG.md must contain a Summary for v$APP_VERSION"
@@ -185,6 +185,8 @@ jobs:
           (cd release-artifacts && sha256sum -- * > SHA256SUMS)
           {
             echo "ChameLab IL v$APP_VERSION with firmware v$FW_VERSION."
+            echo
+            echo "IL features include Classic Enrollment and a configurable slot list style."
             echo
             cat "$RUNNER_TEMP/changelog-summary.md"
             echo
@@ -204,7 +206,7 @@ jobs:
             cat release-artifacts/SHA256SUMS
             echo '```'
           } > release-notes.md
-      - name: Create or update the draft release
+      - name: Upload the release draft
         uses: softprops/action-gh-release@v3
         with:
           repository: ${{ github.repository }}
@@ -218,3 +220,8 @@ jobs:
           generate_release_notes: false
           fail_on_unmatched_files: true
           files: release-artifacts/*
+      - name: Publish the completed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release_info.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false --latest

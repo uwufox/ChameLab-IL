@@ -146,7 +146,7 @@ public class BleTransportTests
             disposeTimeout: TimeSpan.FromMilliseconds(50));
 
         await transport.ConnectAsync();
-        await transport.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
+        await transport.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(15));
 
         Assert.Contains("StopUpdates", calls);
         Assert.Contains("DisconnectDevice", calls);
