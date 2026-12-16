@@ -9,6 +9,7 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
+ - ChameLab IL: add private demo settings to mask selected names and UIDs in lists, slot details and the active slot on the Chameleon page. Card editors, dumps and other screens still show real data.
  - ChameLab IL: hide the device chip ID and BLE address by default; select either value to show or hide it.
 
 ## [v1.15.82][2026-12-15] · firmware v2.4.47-cl

@@ -12,6 +12,15 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Privacy_Title" xml:space="preserve"><value>Private demo</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Masks data in the slot, saved card and key dictionary lists, slot details and the active slot on the Chameleon page. Card editors, dumps and other screens can still show real data.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Hide UIDs in these views</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Hide slot names</value></data>
+  <data name="Privacy_SlotUids" xml:space="preserve"><value>Hide slot UIDs</value></data>
+  <data name="Privacy_CardNames" xml:space="preserve"><value>Hide saved card names</value></data>
+  <data name="Privacy_CardUids" xml:space="preserve"><value>Hide saved card UIDs</value></data>
+  <data name="Privacy_FolderNames" xml:space="preserve"><value>Hide folder names</value></data>
+  <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Hide key dictionary names</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>System default</value>
     <comment>Language picker: follow the operating system language</comment>

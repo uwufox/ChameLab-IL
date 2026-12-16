@@ -1995,6 +1995,15 @@
   <data name="Keys_KeyLength" xml:space="preserve">
     <value>每个密钥必须为 6 字节。</value>
   </data>
+  <data name="Privacy_Title" xml:space="preserve"><value>隐私演示</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>在槽位、已保存卡片和密钥字典列表、槽位详情及 Chameleon 页面上的活动槽位中隐藏数据。卡片编辑器、转储和其他界面仍可能显示真实数据。</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>隐藏这些界面中的 UID</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>隐藏槽位名称</value></data>
+  <data name="Privacy_SlotUids" xml:space="preserve"><value>隐藏槽位 UID</value></data>
+  <data name="Privacy_CardNames" xml:space="preserve"><value>隐藏已保存卡片名称</value></data>
+  <data name="Privacy_CardUids" xml:space="preserve"><value>隐藏已保存卡片 UID</value></data>
+  <data name="Privacy_FolderNames" xml:space="preserve"><value>隐藏文件夹名称</value></data>
+  <data name="Privacy_DictionaryNames" xml:space="preserve"><value>隐藏密钥字典名称</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>跟随系统</value>
   </data>

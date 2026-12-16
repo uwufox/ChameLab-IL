@@ -1995,6 +1995,15 @@
   <data name="Keys_KeyLength" xml:space="preserve">
     <value>Chaque clé doit contenir 6 octets.</value>
   </data>
+  <data name="Privacy_Title" xml:space="preserve"><value>Démo privée</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Masque les données dans les listes d'emplacements, de cartes et de dictionnaires de clés, les détails d'emplacement et l'emplacement actif sur la page Chameleon. Les éditeurs de cartes, dumps et autres écrans peuvent afficher les données réelles.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Masquer les UID dans ces vues</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Masquer les noms des emplacements</value></data>
+  <data name="Privacy_SlotUids" xml:space="preserve"><value>Masquer les UID des emplacements</value></data>
+  <data name="Privacy_CardNames" xml:space="preserve"><value>Masquer les noms des cartes enregistrées</value></data>
+  <data name="Privacy_CardUids" xml:space="preserve"><value>Masquer les UID des cartes enregistrées</value></data>
+  <data name="Privacy_FolderNames" xml:space="preserve"><value>Masquer les noms des dossiers</value></data>
+  <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Masquer les noms des dictionnaires de clés</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Langue du système</value>
   </data>

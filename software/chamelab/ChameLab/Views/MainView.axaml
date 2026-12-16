@@ -246,10 +246,19 @@
                         <PathIcon Grid.Column="2" Classes="foldericon" Width="15" Height="15" Margin="4,0,10,0"
                                   Data="{StaticResource Icon.folder}" />
                         <!-- A transparent box around the name, so its tooltip shows over the whole cell, not just the glyphs. -->
-                        <Border Grid.Column="3" Classes="foldername" Background="Transparent" ToolTip.Tip="{Binding Path}">
+                        <Border Grid.Column="3" Classes="foldername" Background="Transparent">
+                          <ToolTip.Tip>
+                            <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                              <Binding Path="Path" />
+                              <Binding Path="Privacy.HideFolderNames" />
+                              <Binding Path="Privacy.HideAllUids" />
+                            </MultiBinding>
+                          </ToolTip.Tip>
                           <!-- Long names wrap onto a second line, tightly spaced, then trim; bottom padding keeps descenders from clipping and centers caps with the icons. -->
-                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="13" Margin="0,2" Padding="0,0,0,5"
-                                     TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
+                          <c:PrivacyTextBlock Value="{Binding Name}" HideValue="{Binding Privacy.HideFolderNames}"
+                                              HideUid="{Binding Privacy.HideAllUids}" VerticalAlignment="Center"
+                                              FontSize="13" Margin="0,2" Padding="0,0,0,5"
+                                              TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
                         </Border>
                         <TextBlock Grid.Column="4" Classes="caption foldercount" Text="{Binding Count}"
                                    VerticalAlignment="Center" Margin="8,0,10,0" />

@@ -1995,6 +1995,15 @@
   <data name="Keys_KeyLength" xml:space="preserve">
     <value>Cada clave debe tener 6 bytes.</value>
   </data>
+  <data name="Privacy_Title" xml:space="preserve"><value>Demostración privada</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Oculta datos en las listas de ranuras, tarjetas guardadas y diccionarios de claves, los detalles de ranura y la ranura activa en la página Chameleon. Los editores de tarjetas, volcados y otras pantallas pueden mostrar los datos reales.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID en estas vistas</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nombres de ranuras</value></data>
+  <data name="Privacy_SlotUids" xml:space="preserve"><value>Ocultar UID de ranuras</value></data>
+  <data name="Privacy_CardNames" xml:space="preserve"><value>Ocultar nombres de tarjetas guardadas</value></data>
+  <data name="Privacy_CardUids" xml:space="preserve"><value>Ocultar UID de tarjetas guardadas</value></data>
+  <data name="Privacy_FolderNames" xml:space="preserve"><value>Ocultar nombres de carpetas</value></data>
+  <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Ocultar nombres de diccionarios de claves</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Predeterminado del sistema</value>
   </data>

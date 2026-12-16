@@ -4,12 +4,15 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Threading;
+using ChameLab.Services;
 using ReactiveUI;
 
 namespace ChameLab.ViewModels;
 
 public abstract class ViewModelBase : ReactiveObject
 {
+    public PrivacySettings Privacy => PrivacySettings.Instance;
+
     /// <summary>
     /// True only in headless unit tests (no Avalonia application shell and not Browser WASM).
     /// GUI runs (Desktop, Android, iOS, Browser) always execute async SQLite operations without blocking.

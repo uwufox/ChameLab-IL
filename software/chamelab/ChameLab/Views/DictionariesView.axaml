@@ -59,7 +59,14 @@
              hidden (narrow, or closed). -->
         <Button Grid.Column="0" Classes="icon" Margin="-8,0,6,0" VerticalAlignment="Center"
                 IsVisible="{Binding FolderTree.IsInFolder}" Command="{Binding FolderTree.ShowParentCommand}"
-                ToolTip.Tip="{Binding FolderTree.BackTip}" b:DialogKeys.IsBack="True">
+                b:DialogKeys.IsBack="True">
+          <ToolTip.Tip>
+            <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+              <Binding Path="FolderTree.BackTip" />
+              <Binding Path="Privacy.HideFolderNames" />
+              <Binding Path="Privacy.HideAllUids" />
+            </MultiBinding>
+          </ToolTip.Tip>
           <PathIcon Data="{StaticResource Icon.back}" />
         </Button>
         <!-- Short of room, the buttons drop their labels (New dictionary last); then the title trims. -->
@@ -70,9 +77,18 @@
           <Panel Classes.renaming="{Binding FolderTree.IsRenamingFolder}">
             <TextBlock Text="{x:Static loc:Strings.Common_KeyDictionaries}" Classes="h1" TextTrimming="CharacterEllipsis"
                        IsVisible="{Binding !FolderTree.IsInFolder}" />
-            <TextBlock Text="{Binding FolderTree.Title}" Classes="h1" TextTrimming="CharacterEllipsis"
-                       Classes.renamable="{Binding FolderTree.IsInFolder}" Tapped="OnFolderTitleTapped"
-                       ToolTip.Tip="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsInFolder}" />
+            <c:PrivacyTextBlock Value="{Binding FolderTree.Title}" HideValue="{Binding Privacy.HideFolderNames}"
+                                HideUid="{Binding Privacy.HideAllUids}" Classes="h1" TextTrimming="CharacterEllipsis"
+                                Classes.renamable="{Binding FolderTree.IsInFolder}" Tapped="OnFolderTitleTapped"
+                                IsVisible="{Binding FolderTree.IsInFolder}">
+              <ToolTip.Tip>
+                <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                  <Binding Path="FolderTree.Current" />
+                  <Binding Path="Privacy.HideFolderNames" />
+                  <Binding Path="Privacy.HideAllUids" />
+                </MultiBinding>
+              </ToolTip.Tip>
+            </c:PrivacyTextBlock>
             <TextBox Classes="titlebox foldertitle" Text="{Binding FolderTree.FolderRenameText}" MaxLength="64"
                      IsVisible="{Binding FolderTree.IsRenamingFolder}" b:FocusOnShow.IsEnabled="True"
                      KeyDown="OnFolderTitleKeyDown" LostFocus="OnFolderTitleLostFocus" />
@@ -220,7 +236,9 @@
                       <Grid ColumnDefinitions="8,*,Auto" ColumnSpacing="14">
                         <Border Grid.Column="0" Background="{Binding ColorBrush}" />
                         <StackPanel Grid.Column="1" Margin="0,10" Spacing="0">
-                          <c:Marquee><TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" /></c:Marquee>
+                          <c:Marquee><c:PrivacyTextBlock Value="{Binding Name}" HideValue="{Binding Privacy.HideDictionaryNames}"
+                                                          HideUid="{Binding Privacy.HideAllUids}"
+                                                          FontWeight="SemiBold" FontSize="15" /></c:Marquee>
                           <TextBlock Text="{Binding CountLabel}" Classes="caption" TextWrapping="NoWrap" />
                         </StackPanel>
                         <PathIcon Grid.Column="2" Data="{StaticResource Icon.key}" Width="16" Height="16"
@@ -246,15 +264,23 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:FolderViewModel">
                     <Button Classes="foldertile" Classes.empty="{Binding IsEmpty}"
-                            Command="{Binding OpenCommand}" b:ListReorder.IsDropTarget="True"
-                            ToolTip.Tip="{Binding Name}">
+                            Command="{Binding OpenCommand}" b:ListReorder.IsDropTarget="True">
+                      <ToolTip.Tip>
+                        <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                          <Binding Path="Name" />
+                          <Binding Path="Privacy.HideFolderNames" />
+                          <Binding Path="Privacy.HideAllUids" />
+                        </MultiBinding>
+                      </ToolTip.Tip>
                       <Border Classes="cardrow">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="14,8,14,8" MinHeight="36">
                           <PathIcon Grid.Column="0" Classes="foldericon" Width="20" Height="20"
                                     Data="{StaticResource Icon.folder}" />
-                          <TextBlock Grid.Column="1" Classes="foldername" Text="{Binding Name}" FontWeight="SemiBold"
-                                     FontSize="15" VerticalAlignment="Center" Padding="0,0,0,5" TextWrapping="Wrap" MaxLines="2"
-                                     LineSpacing="-4" TextTrimming="CharacterEllipsis" />
+                          <c:PrivacyTextBlock Grid.Column="1" Classes="foldername" Value="{Binding Name}"
+                                              HideValue="{Binding Privacy.HideFolderNames}" HideUid="{Binding Privacy.HideAllUids}"
+                                              FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"
+                                              Padding="0,0,0,5" TextWrapping="Wrap" MaxLines="2"
+                                              LineSpacing="-4" TextTrimming="CharacterEllipsis" />
                           <!-- Just the number, in a frame; the open folder's header words it (“3 cards”). -->
                           <Border Grid.Column="2" Classes="foldercount" ToolTip.Tip="{Binding CountText}">
                             <TextBlock Classes="caption" Text="{Binding Count}" />

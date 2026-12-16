@@ -140,8 +140,13 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SlotItemViewModel">
-                    <Button Classes="slot" ToolTip.Tip="{Binding Summary}" MinWidth="0" MinHeight="0"
+                    <Button Classes="slot" MinWidth="0" MinHeight="0"
                             PointerCaptureLost="OnSlotCaptureLost" Click="OnSlotClick">
+                      <ToolTip.Tip>
+                        <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                          <Binding Path="Summary" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                        </MultiBinding>
+                      </ToolTip.Tip>
                       <Viewbox Classes="slotbadge" Width="46">
                         <c:SlotBadge Index="{Binding Index}" IsActive="{Binding IsActive}"
                                    IsEmpty="{Binding IsEmpty}" IsSlotEnabled="{Binding IsEnabled}"
@@ -168,7 +173,13 @@
                   <!-- Name and type as runs of one line, so they share a baseline. -->
                   <c:Marquee Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding HasHf}">
                     <TextBlock>
-                      <Run Text="{Binding HfNick}" FontWeight="Bold" />
+                      <Run FontWeight="Bold">
+                        <Run.Text>
+                          <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                            <Binding Path="HfNick" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                          </MultiBinding>
+                        </Run.Text>
+                      </Run>
                       <Run Text="{Binding HfTypeLabel}" FontSize="12"
                            Foreground="{actipro:ThemeResource DefaultForegroundBrushSecondary}" />
                     </TextBlock>
@@ -184,7 +195,13 @@
                            Fill="{Binding LfLed, Converter={x:Static conv:HexBrushConverter.Instance}}" />
                   <c:Marquee Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding HasLf}">
                     <TextBlock>
-                      <Run Text="{Binding LfNames}" FontWeight="Bold" />
+                      <Run FontWeight="Bold">
+                        <Run.Text>
+                          <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                            <Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                          </MultiBinding>
+                        </Run.Text>
+                      </Run>
                       <Run Text="{Binding LfTypeLabel}" FontSize="12"
                            Foreground="{actipro:ThemeResource DefaultForegroundBrushSecondary}" />
                     </TextBlock>

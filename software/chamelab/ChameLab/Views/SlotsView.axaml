@@ -154,7 +154,8 @@
           </Border>
           <Panel Grid.Column="1">
             <StackPanel Classes.ghost="{Binding !HasHf}">
-              <c:Marquee><TextBlock Text="{Binding HfLabel}" FontWeight="SemiBold" /></c:Marquee>
+              <c:Marquee><c:PrivacyTextBlock Value="{Binding HfLabel}" HideValue="{Binding Privacy.HideSlotNames}"
+                                              HideUid="{Binding Privacy.HideSlotUidsEffective}" FontWeight="SemiBold" /></c:Marquee>
               <TextBlock Text="{Binding HfTypeLabel}" Classes="caption" TextWrapping="NoWrap"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -168,7 +169,8 @@
           </Border>
           <Panel Grid.Column="1">
             <StackPanel Classes.ghost="{Binding !HasLf}">
-              <c:Marquee><TextBlock Text="{Binding LfNames}" FontWeight="SemiBold" /></c:Marquee>
+              <c:Marquee><c:PrivacyTextBlock Value="{Binding LfNames}" HideValue="{Binding Privacy.HideSlotNames}"
+                                              HideUid="{Binding Privacy.HideSlotUidsEffective}" FontWeight="SemiBold" /></c:Marquee>
               <TextBlock Text="{Binding LfTypeLabel}" Classes="caption" TextWrapping="NoWrap"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -273,10 +275,35 @@
                     <Grid ColumnDefinitions="8,*,Auto">
                       <Border Grid.Column="0" Background="{Binding ColorBrush}" />
                       <StackPanel Grid.Column="1" Margin="14,10" Spacing="0">
-                        <c:Marquee><TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" /></c:Marquee>
+                        <c:Marquee>
+                          <TextBlock FontWeight="SemiBold" FontSize="15">
+                            <TextBlock.Text>
+                              <MultiBinding Converter="{x:Static c:SlotCardPrivacyConverter.Instance}">
+                                <Binding Path="Title" />
+                                <Binding Path="HasMatch" />
+                                <Binding Path="Privacy.HideSlotNames" />
+                                <Binding Path="Privacy.HideCardNames" />
+                                <Binding Path="Privacy.HideSlotUidsEffective" />
+                                <Binding Path="Privacy.HideCardUidsEffective" />
+                              </MultiBinding>
+                            </TextBlock.Text>
+                          </TextBlock>
+                        </c:Marquee>
                         <c:Marquee>
                           <TextBlock Classes="caption" TextWrapping="NoWrap">
-                            <Run Text="{Binding FrequencyPrefix}" FontWeight="Bold" /><Run Text="{Binding FrequencyPrefixSeparator}" /><Run Text="{Binding Subtitle}" />
+                            <Run Text="{Binding FrequencyPrefix}" FontWeight="Bold" /><Run Text="{Binding FrequencyPrefixSeparator}" />
+                            <Run>
+                              <Run.Text>
+                                <MultiBinding Converter="{x:Static c:SlotCardPrivacyConverter.Instance}" ConverterParameter="UidOnly">
+                                  <Binding Path="Subtitle" />
+                                  <Binding Path="HasMatch" />
+                                  <Binding Path="Privacy.HideSlotNames" />
+                                  <Binding Path="Privacy.HideCardNames" />
+                                  <Binding Path="Privacy.HideSlotUidsEffective" />
+                                  <Binding Path="Privacy.HideCardUidsEffective" />
+                                </MultiBinding>
+                              </Run.Text>
+                            </Run>
                           </TextBlock>
                         </c:Marquee>
                       </StackPanel>
@@ -426,7 +453,14 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SlotItemViewModel">
               <Panel>
-                <Border Classes="cardrow slotrow modernslot" Classes.active="{Binding IsActive}" ToolTip.Tip="{Binding Summary}">
+                <Border Classes="cardrow slotrow modernslot" Classes.active="{Binding IsActive}">
+                  <ToolTip.Tip>
+                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                      <Binding Path="Summary" />
+                      <Binding Path="Privacy.HideSlotNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" />
+                    </MultiBinding>
+                  </ToolTip.Tip>
                   <Border Classes="cardclip slotclip">
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Classes="slotcard"
                           Classes.inactive="{Binding !IsEnabled}" Classes.empty="{Binding IsEmpty}">
@@ -445,7 +479,15 @@
                     </Grid>
                   </Border>
                 </Border>
-                <Border Classes="cardrow legacyslot" ToolTip.Tip="{Binding Summary}"><Border Classes="cardclip">
+                <Border Classes="cardrow legacyslot">
+                  <ToolTip.Tip>
+                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                      <Binding Path="Summary" />
+                      <Binding Path="Privacy.HideSlotNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" />
+                    </MultiBinding>
+                  </ToolTip.Tip>
+                  <Border Classes="cardclip">
                   <Grid ColumnDefinitions="8,*" ColumnSpacing="12" Classes.inactive="{Binding !IsEnabled}">
                     <UniformGrid Grid.Column="0" Columns="1">
                       <Border IsVisible="{Binding HasHf}"
@@ -485,7 +527,13 @@
                      Fill="{Binding HfLed, Converter={x:Static conv:HexBrushConverter.Instance}}" />
             <c:Marquee Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding HasHf}">
               <TextBlock>
-                <Run Text="{Binding HfNick}" FontWeight="Bold" />
+                <Run FontWeight="Bold">
+                  <Run.Text>
+                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                      <Binding Path="HfNick" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                    </MultiBinding>
+                  </Run.Text>
+                </Run>
                 <Run Text="{Binding HfTypeLabel}" FontSize="12"
                      Foreground="{actipro:ThemeResource DefaultForegroundBrushSecondary}" />
               </TextBlock>
@@ -502,7 +550,13 @@
                      Fill="{Binding LfLed, Converter={x:Static conv:HexBrushConverter.Instance}}" />
             <c:Marquee Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding HasLf}">
               <TextBlock>
-                <Run Text="{Binding LfNames}" FontWeight="Bold" />
+                <Run FontWeight="Bold">
+                  <Run.Text>
+                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                      <Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                    </MultiBinding>
+                  </Run.Text>
+                </Run>
                 <Run Text="{Binding LfTypeLabel}" FontSize="12"
                      Foreground="{actipro:ThemeResource DefaultForegroundBrushSecondary}" />
               </TextBlock>
