@@ -719,6 +719,7 @@ software/src/target_arch_detect.c
 /software/chamelab/ChameLab.Desktop/Properties/launchSettings.json
 
 # ChameLab-IL local build outputs
+/build-android-arm64/
 /publish-windows-x64/
 /publish-android/
 /publish-android-arm64/
