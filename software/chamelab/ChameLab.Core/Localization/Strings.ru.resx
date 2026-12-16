@@ -1246,10 +1246,10 @@
     <value>Принудительно сохранить как новую карту</value>
   </data>
   <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
-    <value>Регистрация ключей Classic</value>
+    <value>Хак ключей IronLogic</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
-    <value>Прописка в IronLogic</value>
+    <value>Хак ключей IronLogic</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
     <value>Мастер MIFARE Classic</value>
