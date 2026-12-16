@@ -249,15 +249,18 @@ public class EmulatorCaptureTests
         var capture = new EmulatorCaptureViewModel(() => client, 1, true,
             new DictionaryLibrary(new MemoryKeyValueStore()), engine);
         await capture.RefreshAsync();
+        await WaitForAsync(() => capture.HasKeys && !capture.IsRecovering);
         var rows = capture.KeyRows;
         await capture.RefreshAsync();
         Assert.Single(engine.Requests);
         Assert.Same(rows, capture.KeyRows);
         transport.NonceBlock = 7;
         await capture.RefreshAsync();
+        await WaitForAsync(() => engine.Requests.Count == 2 && !capture.IsRecovering);
         Assert.Equal(2, engine.Requests.Count);
         capture.Clear();
         await capture.RefreshAsync();
+        await WaitForAsync(() => engine.Requests.Count == 3 && !capture.IsRecovering);
         Assert.Equal(3, engine.Requests.Count);
     }
 
@@ -735,6 +738,7 @@ public class EmulatorCaptureTests
         Assert.False(capture.ClearCommand.CanExecute(null));
         var refresh = capture.RefreshAsync();
         await engine.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await refresh;
         Assert.True(capture.ClearCommand.CanExecute(null));
 
         capture.ClearCommand.Execute(null);
@@ -750,7 +754,6 @@ public class EmulatorCaptureTests
         Assert.Equal(DeviceMode.Tag, transport.Mode);
 
         engine.Result.SetResult([0x112233445566]);
-        await refresh;
         Assert.Empty(capture.KeyRows);
     }
 
