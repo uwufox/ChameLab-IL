@@ -530,14 +530,26 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
 
     public async Task CloseWriteDialogAsync()
     {
-        WriteRecovery.Cancel();
-        if (WriteRecovery.RunningTask is { IsCompleted: false } recovery) await recovery;
-        CancelWrite();
-        await _writeTask;
-        if (IsConfirmingLeave) ResolveLeave(run: false);
-        _afterSlotUpdate = null;
-        Action = CardAction.None;
-        IsWriteDialogOpen = false;
+        try
+        {
+            WriteRecovery.Cancel();
+            if (WriteRecovery.RunningTask is { IsCompleted: false } recovery) await recovery;
+            CancelWrite();
+            await _writeTask;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Closing write dialog failed", ex);
+            ReportError(ex.Message);
+        }
+        finally
+        {
+            if (IsConfirmingLeave) ResolveLeave(run: false);
+            _afterSlotUpdate = null;
+            Action = CardAction.None;
+            IsWriteDialogOpen = false;
+        }
     }
 
     /// <summary>Review a slot snapshot as a new card without adding it to the library.</summary>
@@ -1703,7 +1715,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         var byDump = scanned.Data.Any(d => d.Length > 0);
         var match = byDump
             ? await _library.FindScanMatchByMemoryAsync(scanned, SameMemory, ct)
-            : await FindScanMatchAsync(scanned);
+            : await _library.FindScanMatchAsync(scanned, ct);
         return (match, byDump);
     }
 
@@ -1726,6 +1738,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
 
     private async Task SetScanMatchesAsync(CardSave? scanned)
     {
+        var form = Form;
         _scanMatchesCts?.Cancel();
         _scanMatchesCts?.Dispose();
         _scanMatchesCts = null;
@@ -1740,7 +1753,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
             try
             {
                 var (match, byDump) = await ResolveScanMatchAsync(scanned, ct);
-                if (!ct.IsCancellationRequested)
+                if (!ct.IsCancellationRequested && ReferenceEquals(Form, form))
                     ApplyScanMatch(scanned, match, byDump);
                 return;
             }
@@ -1775,41 +1788,73 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
     /// </summary>
     private async Task OpenScanMatchAsync(CardItemViewModel match)
     {
-        var inspection = Form is { } form && form.Draft().Uid.AsSpan().SequenceEqual(match.Uid)
-            ? _cardInspection : null;
-        if (!HasUnsavedWork)
+        try
         {
-            ResetAddState();
-            Form = null;
+            var inspection = Form is { } form && form.Draft().Uid.AsSpan().SequenceEqual(match.Uid)
+                ? _cardInspection : null;
+            if (!HasUnsavedWork)
+            {
+                ResetAddState();
+                Form = null;
+            }
+            await OpenCardAsync(match.Id);
+            if (inspection is not null && Selected?.Id == match.Id)
+                ApplyCardInspection(inspection);
         }
-        await OpenCardAsync(match.Id);
-        if (inspection is not null && Selected?.Id == match.Id)
-            ApplyCardInspection(inspection);
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Opening matched card failed", ex);
+            ReportError(ex.Message);
+        }
     }
 
     private async Task BeginManualAsync()
     {
-        ResetAddState();
-        _isManual = true;
-        // Starts as a MIFARE Classic 1K with its usual SAK / ATQA; changing the type adapts them.
-        // Its memory is that of a factory-blank card of the type, all of it known.
-        var name = _library.IsReady ? await _library.FreeNameAsync(Strings.Cards_NewCard) : Strings.Cards_NewCard;
-        var card = new CardSave { Name = name, Tag = TagSpecificType.Mifare1024 };
-        if (card.Tag.DefaultSakAtqa(sevenByteUid: false) is { } id) { card.Sak = id.Sak; card.Atqa = id.Atqa; }
-        Form = new CardEditorViewModel(card, blankMemory: true);
-        FormSource = Strings.Cards_ManualEntry;
+        try
+        {
+            ResetAddState();
+            _isManual = true;
+            // Starts as a MIFARE Classic 1K with its usual SAK / ATQA; changing the type adapts them.
+            // Its memory is that of a factory-blank card of the type, all of it known.
+            var name = _library.IsReady ? await _library.FreeNameAsync(Strings.Cards_NewCard) : Strings.Cards_NewCard;
+            var card = new CardSave { Name = name, Tag = TagSpecificType.Mifare1024 };
+            if (card.Tag.DefaultSakAtqa(sevenByteUid: false) is { } id) { card.Sak = id.Sak; card.Atqa = id.Atqa; }
+            Form = new CardEditorViewModel(card, blankMemory: true);
+            FormSource = Strings.Cards_ManualEntry;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Starting manual card entry failed", ex);
+            ReportError(ex.Message);
+        }
     }
 
     private async Task StartContinuousScanAsync(CardBand band)
     {
-        BeginAdd();
-        Pane = CardsPane.Scan;
-        await ContinuousScan.StartAsync(band);
+        try
+        {
+            BeginAdd();
+            Pane = CardsPane.Scan;
+            await ContinuousScan.StartAsync(band);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Starting continuous scan failed", ex);
+            ReportError(ex.Message);
+        }
     }
 
     private async Task CloseContinuousScanAsync()
     {
-        await ContinuousScan.StopAsync();
+        try
+        {
+            await ContinuousScan.StopAsync();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Stopping continuous scan failed", ex);
+            ReportError(ex.Message);
+        }
         if (Pane != CardsPane.Scan) return;
         ResetAddState();
         Form = null;
@@ -1817,7 +1862,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         OnContentClosed();
     }
 
-    private async Task OpenContinuousCardAsync(CardItemViewModel row)
+    private Task OpenContinuousCardAsync(CardItemViewModel row) => RunAsync(async () =>
     {
         if (Pane != CardsPane.Scan) return;
         var card = row.Card;
@@ -1832,15 +1877,18 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         }
         ResetAddState();
         Pane = CardsPane.Add;
+        var previousForm = Form;
         if (_library.IsReady) card.Name = await _library.FreeNameAsync(card.Name);
+        if (Pane != CardsPane.Add || !ReferenceEquals(Form, previousForm)) return;
         _scannedAts = card.Ats;
-        Form = new CardEditorViewModel(card, sameFrequency: true);
+        var form = new CardEditorViewModel(card, sameFrequency: true);
+        Form = form;
         if (row.Inspection is { } info) ApplyCardInspection(info, live: true);
-        await SetScanMatchesAsync(card);
         FormSource = band == CardBand.Hf
-            ? string.Format(Strings.Cards_SourceTypeUid, Form.Tag.DisplayName(), Convert.ToHexString(card.Uid))
+            ? string.Format(Strings.Cards_SourceTypeUid, form.Tag.DisplayName(), Convert.ToHexString(card.Uid))
             : string.Format(Strings.Cards_SourceTag, card.Tag.DisplayName());
-    }
+        await SetScanMatchesAsync(card);
+    });
 
     private Task ScanHfAsync() => RunAsync(async () =>
     {
@@ -3186,11 +3234,19 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         try { card = ActionCard(); }
         catch (FormatException ex) { ReportError(ex.Message); return; }
         if (card is null) return;
-        // The copy takes the unsaved edits; the original stays as last saved.
-        var copy = card.Clone();
-        copy.Name = await _library.FreeNameAsync(card.Name);
-        await _library.AddAsync(copy);
-        await SelectByIdAsync(copy.Id);
+        try
+        {
+            // The copy takes the unsaved edits; the original stays as last saved.
+            var copy = card.Clone();
+            copy.Name = await _library.FreeNameAsync(card.Name);
+            await _library.AddAsync(copy);
+            await SelectByIdAsync(copy.Id);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Duplicating card failed", ex);
+            ReportError(ex.Message);
+        }
     }
 
     private async Task ConfirmDeleteAsync()
@@ -3198,7 +3254,15 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         if (!_library.IsReady || Selected is not { } s) return;
         var id = s.Id;
         SetSelected(null);
-        await _library.RemoveAsync(id);
+        try
+        {
+            await _library.RemoveAsync(id);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Deleting card failed", ex);
+            ReportError(ex.Message);
+        }
     }
 
     private Task ExportAsync() => RunAsync(async () =>

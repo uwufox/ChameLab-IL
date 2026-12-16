@@ -334,8 +334,10 @@ public sealed class SyncViewModel : ViewModelBase
                 return new QrScanStep(true, Strings.Sync_Connecting);
             });
         }
-        catch (QrCameraUnavailableException ex)
+        catch (OperationCanceledException) { return; }
+        catch (Exception ex)
         {
+            DiagnosticLog.Record("Sync QR scan failed", ex);
             _error(ex.Message);
             return;
         }
@@ -363,10 +365,9 @@ public sealed class SyncViewModel : ViewModelBase
             _notice(Strings.Sync_Joined);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is FormatException or System.IO.IOException or InvalidOperationException
-                                       or System.Security.Cryptography.CryptographicException
-                                       or System.Net.WebSockets.WebSocketException or TimeoutException)
+        catch (Exception ex)
         {
+            DiagnosticLog.Record("Joining the sync group failed", ex);
             _error(ex.Message);
         }
         finally
@@ -494,10 +495,9 @@ public sealed class SyncViewModel : ViewModelBase
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is System.IO.IOException or InvalidOperationException
-                                       or System.Security.Cryptography.CryptographicException
-                                       or System.Net.WebSockets.WebSocketException or TimeoutException)
+        catch (Exception ex)
         {
+            DiagnosticLog.Record("Sync invitation failed", ex);
             _error(ex.Message);
         }
         finally
@@ -625,14 +625,20 @@ public sealed class SyncViewModel : ViewModelBase
     private async Task ConfirmLeaveAsync()
     {
         IsConfirmingLeave = false;
-        await LeaveAsync();
-    }
-
-    private async Task LeaveAsync()
-    {
-        await _sync.LeaveAsync();
-        _notice(Strings.Sync_Left);
-        Refresh();
+        try
+        {
+            await _sync.LeaveAsync();
+            _notice(Strings.Sync_Left);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Leaving the sync group failed", ex);
+            _error(ex.Message);
+        }
+        finally
+        {
+            Refresh();
+        }
     }
 
     /// <summary>Keep syncing with the window closed (tray icon); desktop only.</summary>

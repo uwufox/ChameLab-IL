@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reactive.Threading.Tasks;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -66,6 +67,7 @@ public sealed class LibrarySqliteTests : IDisposable
 
         public Exception? OpenFault { get; set; }
         public TaskCompletionSource<bool>? OpenGate { get; set; }
+        public Func<string, Task>? BeforeQuery { get; set; }
         public bool IsInMemory => _inner.IsInMemory;
 
         public async Task OpenAsync(string locale, CancellationToken ct = default)
@@ -80,8 +82,11 @@ public sealed class LibrarySqliteTests : IDisposable
         public Task SetLocaleAsync(string locale, CancellationToken ct = default) =>
             _inner.SetLocaleAsync(locale, ct);
 
-        public Task<IReadOnlyList<SqliteRow>> QueryAsync(string sql, IReadOnlyList<SqliteParam>? parameters = null, CancellationToken ct = default) =>
-            _inner.QueryAsync(sql, parameters, ct);
+        public async Task<IReadOnlyList<SqliteRow>> QueryAsync(string sql, IReadOnlyList<SqliteParam>? parameters = null, CancellationToken ct = default)
+        {
+            if (BeforeQuery is { } before) await before(sql).ConfigureAwait(false);
+            return await _inner.QueryAsync(sql, parameters, ct).ConfigureAwait(false);
+        }
 
         public Task<int> ExecuteAsync(string sql, IReadOnlyList<SqliteParam>? parameters = null, CancellationToken ct = default) =>
             _inner.ExecuteAsync(sql, parameters, ct);
@@ -96,6 +101,43 @@ public sealed class LibrarySqliteTests : IDisposable
             _inner.BulkInsertDictionaryKeysAsync(keysTable, dictionaryId, startPosition, keys, ct);
 
         public ValueTask DisposeAsync() => _inner.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task DiscardingContinuousScanCardDuringLookupLeavesTheFormClosed()
+    {
+        var kv = new MemoryKeyValueStore();
+        var conn = new FaultingSqliteConnection(new NativeSqliteConnectionFactory().Create(kv));
+        await using var store = new LibraryStore(kv, conn);
+        await store.OpenAndMigrateAsync();
+        var page = new CardsViewModel(new DeviceService([]), new CardLibrary(store, ensureReadySync: false),
+            new DictionaryLibrary(store, ensureReadySync: false));
+        await page.ContinuousScan.StartAsync(CardBand.Hf);
+        typeof(CardsViewModel).GetProperty(nameof(CardsViewModel.Pane))!.SetValue(page, CardsPane.Scan);
+
+        var lookupStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseLookup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        conn.BeforeQuery = sql =>
+        {
+            if (!sql.Contains("c.uid = @uid", StringComparison.Ordinal)) return Task.CompletedTask;
+            lookupStarted.TrySetResult();
+            return releaseLookup.Task;
+        };
+        var row = new CardItemViewModel(new CardSave { Name = "Scanned card", Tag = TagSpecificType.Mifare1024, Uid = [1, 2, 3, 4] });
+        var open = ((ReactiveUI.ReactiveCommand<CardItemViewModel, ReactiveUI.Primitives.RxVoid>)page.OpenContinuousCardCommand)
+            .Execute(row).ToTask();
+        try
+        {
+            await lookupStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.NotNull(page.Form);
+            page.CancelAddCommand.Execute(null);
+        }
+        finally { releaseLookup.TrySetResult(); }
+
+        await open.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Null(page.Form);
+        Assert.Null(page.FormSource);
+        Assert.Empty(page.ScanMatches);
     }
 
     [Fact]
@@ -368,6 +410,34 @@ public sealed class LibrarySqliteTests : IDisposable
         Assert.Equal(new byte[] { 0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x02 }, saved[500]);
         // Unvisited page 2 key remains untouched.
         Assert.Equal(initial[1199], saved[1199]);
+    }
+
+    [Fact]
+    public async Task PagedDictionaryEditorInvalidKeyReportsErrorInsteadOfThrowingFromPageCommand()
+    {
+        var kv = new MemoryKeyValueStore();
+        await using var store = new LibraryStore(kv, new NativeSqliteConnectionFactory().Create(kv));
+        await store.OpenAndMigrateAsync();
+        var dicts = new DictionaryLibrary(store, ensureReadySync: false);
+        var keys = Enumerable.Range(0, DictionaryEditorViewModel.DefaultPageSize + 5)
+            .Select(i => new byte[] { 0xA0, 0x00, 0x00, 0x00, (byte)(i >> 8), (byte)i })
+            .ToList();
+        var source = new KeyDictionary { Name = "Paged Validation", Keys = keys };
+        await dicts.AddAsync(source);
+        var summary = Assert.Single((await dicts.QueryPageAsync(new DictionaryQuery(), 0, 10)).Items);
+        var page0 = await dicts.GetKeysPageAsync(source.Id, 0, DictionaryEditorViewModel.DefaultPageSize);
+
+        string? error = null;
+        var editor = new DictionaryEditorViewModel(summary, dicts, page0, DictionaryEditorViewModel.DefaultPageSize,
+            reportError: msg => error = msg, clearError: () => error = null);
+        // Replace row 0 with a 2-byte key (below KeyDictionary.MinKeyLength).
+        editor.Keys.RemoveRows(0, 1);
+        editor.Keys.InsertRows(0, 1);
+        editor.Keys.Write(0, [0x11, 0x22]);
+
+        await ((ReactiveUI.ReactiveCommand<ReactiveUI.Primitives.RxVoid, ReactiveUI.Primitives.RxVoid>)editor.NextPageCommand).Execute().ToTask();
+        Assert.NotNull(error);
+        Assert.Equal(0, editor.CurrentPage);
     }
 
     [Fact]

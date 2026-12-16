@@ -9,13 +9,44 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
+## [v1.15.82][2026-12-15] · firmware v2.4.47-cl
+
 ### Summary
 
- - ChameLab: add **Classic key enrollment** to Tools.
+ - ChameLab: **Android startup & background stability** - prevent crashes when slot polling is canceled, connection state changes, or device queries fail during navigation, slot switching, or disconnection.
+ - ChameLab: **Safer error handling across pages** - report failures cleanly instead of closing on QR/link imports, card comparisons, saving slots, HF recovery, dictionary paging, and sync.
 
 ### Details
 
- - ChameLab: add the **Classic key enrollment** tool.
+ - ChameLab: prevent crashes when background slot polling is canceled, a device query fails, or connection state changes during navigation, slot switching, or disconnection.
+ - ChameLab: report errors without closing the app across page navigation, card/dictionary actions, HF key recovery, sync operations, external links, QR/link card imports, comparison picking, and saving slots to the library. Fix a crash when discarding a card while a continuous scan result is checked against the library.
+
+## [v1.15.81][2026-12-15] · firmware v2.4.47-cl
+
+### Summary
+
+ - ChameLab: **Lua MIFARE Auto-read** - add `chamelab.mifare.auto_read()` and an Auto-read MIFARE Classic dump example to Device Demo with dictionary selection, search options, and full dump reading.
+ - ChameLab: **Lua MIFARE block and 1K reading** - add `chamelab.mifare.read_block()` and `read_1k()` plus Device Demo examples for single-block, dictionary-key, and full-dump reads.
+
+### Details
+
+ - ChameLab: add `chamelab.mifare.auto_read()` and an Auto-read MIFARE Classic dump example to the Lua Device Demo with dictionary selection, search options, full dump reading, and optional known-key/card saving.
+ - ChameLab: add Device Demo examples for reading one MFC1K block and reading a card with explicitly selected dictionary keys.
+ - ChameLab: add complete MIFARE Classic 1K dump reading with supplied sector keys to the Lua Device Demo, with block progress and explicit read failures.
+
+## [v1.15.80][2026-12-14] · firmware v2.4.47-cl
+
+### Summary
+
+ - ChameLab: **PCF7931 lock config preset** - add a one-click button to set `0x1E=02`, `0x1F=02` and a lock-after-write toggle.
+ - ChameLab: **Two-column emulation slot grid** - show all eight slots in two columns at any window width with compact headers, accent active borders, and gray empty bands.
+ - ChameLab: **Library tile spacing** - restore horizontal spacing between tiles on the Cards, Slots, and Dictionaries pages.
+
+### Details
+
+ - ChameLab: add a one-click PCF7931 lock config preset (`0x1E=02`, `0x1F=02`) and a lock-after-write toggle.
+ - ChameLab: restore horizontal spacing between tiles on the Cards, Slots, and Dictionaries pages.
+ - ChameLab: arrange the eight emulation slots in two columns at any window width. The cards use a compact layout when the slot list is narrow, including beside the editor. Compact cards hide HF/LF badges and show slot numbers in a shaded header when all four rows fit. The active slot's header and its bottom divider use soft accent colors. The compact LED stripe is wider, and empty bands are gray in both layouts.
 
 ## [v1.15.79][2026-12-13] · firmware v2.4.47-cl
 

@@ -577,17 +577,24 @@ public sealed class SlotEditorViewModel : PageViewModelBase
         if (client is null || !ReferenceEquals(_device.Client, client) || !CanRefreshCyclePosition) return;
         int? cyclePos = null;
         var updated = false;
-        await client.WithSlotLockAsync(async () =>
+        try
         {
-            await client.Connection.TryRunWhenIdleAsync(async () =>
+            await client.WithSlotLockAsync(async () =>
             {
-                if (await client.GetActiveSlotAsync(ct) != _slot || _device.LiveState?.FieldActive == true) return;
-                var pos = await client.GetLfCyclePositionAsync(ct);
-                cyclePos = pos.Count > 1 ? pos.Index : null;
-                updated = true;
-            });
-        }, ct);
-        if (!updated) return;
+                await client.Connection.TryRunWhenIdleAsync(async () =>
+                {
+                    if (await client.GetActiveSlotAsync(ct) != _slot || _device.LiveState?.FieldActive == true) return;
+                    var pos = await client.GetLfCyclePositionAsync(ct);
+                    cyclePos = pos.Count > 1 ? pos.Index : null;
+                    updated = true;
+                });
+            }, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
+        }
+        if (!updated || ct.IsCancellationRequested) return;
         PostToUi(() =>
         {
             if (!_closed && !LfCards.IsDirty) SetCurrentCyclePosition(cyclePos);
@@ -905,11 +912,10 @@ public sealed class SlotEditorViewModel : PageViewModelBase
         if (side.SlotCard is not { } content) return;
         var card = content.Clone();
         card.Name = await _library.FreeNameAsync(string.IsNullOrEmpty(card.Name) ? side.Name : card.Name);
-        card.Folder = string.IsNullOrEmpty(folder) ? string.Empty : _library.FindFolder(folder) ?? string.Empty;
-        var nick = side.SavedNick;
+        card.Folder = string.IsNullOrEmpty(folder) ? string.Empty : await _library.FindFolderAsync(folder) ?? string.Empty;
+        var nick = ChameleonClient.SlotNickFor(card);
         await client.WithSlotLockAsync(async () =>
         {
-            nick = ChameleonClient.SlotNickFor(card);
             if (nick != side.SavedNick)
             {
                 await client.SetSlotNickAsync(_slot, side.Sense, nick);
@@ -917,11 +923,15 @@ public sealed class SlotEditorViewModel : PageViewModelBase
             }
         });
         _onChanged();
-        PostToUi(() =>
+        try
         {
-            _library.Add(card);
-            side.Renamed(nick, card);
-        });
+            await _library.AddAsync(card);
+        }
+        finally
+        {
+            // The nickname was already saved to the device, even if the library write failed.
+            await OnUiAsync(() => side.Renamed(nick, card));
+        }
         Notify(string.Format(Strings.Slots_SavedToCards, card.Name));
     });
 
