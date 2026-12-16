@@ -2171,8 +2171,8 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
                 RaiseSaveLabel();
             });
             Notify(stopped
-                ? string.Format(Strings.Cards_DumpStoppedKept, ReadSectorCount(dump), dump.SectorCount, dump.UidHex)
-                : string.Format(Strings.Cards_ReadSectorsFrom, ReadSectorCount(dump), dump.SectorCount, dump.UidHex));
+                ? string.Format(Strings.Cards_DumpStoppedKept, ReadSectorCount(dump), dump.SectorCount, PrivateCardUid(dump.UidHex))
+                : string.Format(Strings.Cards_ReadSectorsFrom, ReadSectorCount(dump), dump.SectorCount, PrivateCardUid(dump.UidHex)));
         }
         finally
         {

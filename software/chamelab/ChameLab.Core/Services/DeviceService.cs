@@ -36,6 +36,7 @@ public sealed class DeviceService(IEnumerable<ITransportScanner> scanners)
     public IReadOnlyList<ITransportScanner> Scanners => _scanners;
 
     public event Action<ConnectionState>? StateChanged;
+    public event Action? ConnectionLost;
 
     private void SetState(ConnectionState s)
     {
@@ -54,8 +55,10 @@ public sealed class DeviceService(IEnumerable<ITransportScanner> scanners)
         var all = new List<TransportCandidate>();
         foreach (var scanner in _scanners)
         {
+            ct.ThrowIfCancellationRequested();
             if (!RunsOn(scanner, trigger)) continue;
             try { all.AddRange(await scanner.ScanAsync(trigger, ct)); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { Console.WriteLine($"[Scan] {scanner.DisplayName} failed: {ex}"); }
         }
         return all;
@@ -168,6 +171,7 @@ public sealed class DeviceService(IEnumerable<ITransportScanner> scanners)
         // connection must not tear down the current one.
         if (!ReferenceEquals(_conn, conn)) return;
         Console.WriteLine($"[Device] {Candidate?.Id} disconnected unexpectedly.");
+        ConnectionLost?.Invoke();
         await DisconnectAsync();
     }
 

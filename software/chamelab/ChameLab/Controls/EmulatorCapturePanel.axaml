@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ChameLab.ViewModels"
              xmlns:c="using:ChameLab.Controls"
+             xmlns:svc="using:ChameLab.Services"
              xmlns:loc="using:ChameLab.Localization"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              x:Class="ChameLab.Controls.EmulatorCapturePanel"
@@ -82,12 +83,14 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:EmulatorCaptureKey">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <c:CopyableTextBlock FontFamily="{x:Static c:AppFonts.Mono}" CopyText="{Binding CopyText}">
-              <c:CopyableTextBlock.Inlines>
-                <Run Text="{Binding Prefix}" />
-                <Run Text="{Binding Key}" Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}" />
-              </c:CopyableTextBlock.Inlines>
-            </c:CopyableTextBlock>
+            <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+              <c:CopyableTextBlock FontFamily="{x:Static c:AppFonts.Mono}" CopyText="{Binding CopyText}">
+                <c:CopyableTextBlock.Inlines>
+                  <Run Text="{Binding Prefix}" />
+                  <Run Text="{Binding Key}" Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}" />
+                </c:CopyableTextBlock.Inlines>
+              </c:CopyableTextBlock>
+            </c:PrivacyShield>
             <PathIcon Data="{StaticResource Icon.sync}" Width="13" Height="13" VerticalAlignment="Center"
                       Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineWarning}"
                       IsVisible="{Binding IsRecovering}" ToolTip.Tip="{x:Static loc:Strings.Common_Pending}" />

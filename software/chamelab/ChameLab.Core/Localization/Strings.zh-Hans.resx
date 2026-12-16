@@ -1996,9 +1996,9 @@
     <value>每个密钥必须为 6 字节。</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>隐私演示</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>在列表、槽位详情、卡片编辑器和 Classic Enrollment 中隐藏选定数据。点击星号可显示字段。其他界面仍可能显示真实数据。隐藏转储时也会隐藏卡片 UID。</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>隐藏这些界面中的 UID</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>隐藏槽位名称</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>点击星号可显示字段。遮罩不会影响复制或导出；其他界面仍可能显示数据。</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>隐藏 UID、转储和密钥</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>隐藏槽位、卡片、文件夹和字典名称</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>隐藏槽位 UID</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>隐藏已保存卡片名称</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>隐藏已保存卡片 UID</value></data>
@@ -5554,4 +5554,6 @@ B - 导入</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>锁定配置 (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>连接已断开。设备可用时将自动重新连接。请自行重新启动中断的操作。</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>连接已断开。请手动重新连接设备，然后重新启动中断的操作。</value></data>
 </root>

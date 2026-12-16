@@ -282,7 +282,10 @@
                             <PathIcon Data="{StaticResource Icon.delete}" />
                           </Button>
                         </StackPanel>
-                        <c:PrivacyShield Grid.Column="3" Grid.ColumnSpan="2" Hide="{Binding Privacy.HideFolderNames}" IsVisible="{Binding IsEditing}">
+                        <c:PrivacyShield Grid.Column="3" Grid.ColumnSpan="2" IsVisible="{Binding IsEditing}">
+                        <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+                          <Binding Path="EditName" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+                        </MultiBinding></c:PrivacyShield.Hide>
                         <TextBox Text="{Binding EditName}" MaxLength="64"
                                  MinHeight="0" Padding="6,2" Margin="-7,-3,4,-3" VerticalAlignment="Center" FontSize="13"
                                  IsVisible="{Binding IsEditing}" b:FocusOnShow.IsEnabled="True"
@@ -358,8 +361,8 @@
 
       <SplitView.Content>
         <Grid RowDefinitions="Auto,*,Auto">
-          <!-- Non-blocking SQLite store error banner while the app shell remains usable. -->
-          <Border Grid.Row="0" Classes="banner error" Margin="16,10,16,0" Padding="12,8"
+          <StackPanel Grid.Row="0">
+          <Border Classes="banner error" Margin="16,10,16,0" Padding="12,8"
                   IsVisible="{Binding IsLibraryError}">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
               <PathIcon Grid.Column="0" Classes="state" Width="18" Height="18" VerticalAlignment="Center"
@@ -371,6 +374,15 @@
                       Command="{Binding RetryLibraryCommand}" />
             </Grid>
           </Border>
+          <Border Classes="banner error" Margin="16,10,16,0" Padding="12,8"
+                  IsVisible="{Binding ConnectionLostMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <PathIcon Classes="state" Width="18" Height="18" VerticalAlignment="Center"
+                        Data="{StaticResource Icon.error}" />
+              <TextBlock Grid.Column="1" Text="{Binding ConnectionLostMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          </StackPanel>
 
           <!-- The page's last failure: under the page, which ends above it, so it never covers controls
                and the top of the page stays put. It goes when dismissed, when the page starts another
@@ -1111,8 +1123,9 @@
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,3">
                           <TextBlock Classes="caption" Text="{Binding Label}" VerticalAlignment="Center"
                                   TextTrimming="CharacterEllipsis" />
-                          <c:CopyableTextBlock Grid.Column="1" Classes="mono caption" Text="{Binding KeyHex}"
-                                  VerticalAlignment="Center" />
+                          <c:PrivacyShield Grid.Column="1" Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+                            <c:CopyableTextBlock Classes="mono caption" Text="{Binding KeyHex}" VerticalAlignment="Center" />
+                          </c:PrivacyShield>
                           <Button Grid.Column="2" Classes="icon" VerticalAlignment="Center"
                                   b:CopyToClipboard.Text="{Binding KeyHex}">
                             <PathIcon Data="{StaticResource Icon.copy}" />

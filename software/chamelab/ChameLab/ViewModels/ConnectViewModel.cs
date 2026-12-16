@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ChameLab.Services;
 using ChameLab.Transport;
@@ -43,7 +44,12 @@ public sealed class ConnectViewModel : PageViewModelBase
         this.WhenAnyValue(x => x.IsBusy)
             .Where(busy => !busy)
             .Skip(1)
-            .Subscribe(_ => TryAutoConnect());
+            .Subscribe(_ =>
+            {
+                if (_pollTimer is not null && !_connecting && _device.State == ConnectionState.Disconnected)
+                    StartWatching(_reconnectTarget);
+                TryAutoConnect();
+            });
     }
 
     public ObservableCollection<TransportCandidate> Candidates { get; } = [];
@@ -225,33 +231,83 @@ public sealed class ConnectViewModel : PageViewModelBase
     private bool _autoConnectSuppressed;
     private bool _connecting;
     private readonly HashSet<string> _failedAutoConnect = new(StringComparer.Ordinal);
+    private TransportCandidate? _reconnectTarget;
+    private CancellationTokenSource? _reconnectCts;
+    private CancellationTokenSource? _watchCts;
+    private DateTime _nextReconnectAttempt;
     internal Task? ActiveAutoConnectTask { get; private set; }
 
     /// <summary>
     /// Disables automatic connection until the user manually connects to a device.
     /// </summary>
     public void SuppressAutoConnect() => _autoConnectSuppressed = true;
+    internal bool AutoConnectSuppressed => _autoConnectSuppressed;
 
     /// <summary>
-    /// Called while this page is shown and nothing is connected: scans right away, then keeps
-    /// polling the cheap scanners and runs the watchers so a device appears without pressing Rescan.
+    /// Scans for enabled devices, optionally targeting the last connected endpoint.
     /// </summary>
-    public void StartWatching()
+    public void StartWatching(TransportCandidate? reconnectTarget = null)
     {
-        if (_pollTimer is not null) return;
-        _ = AutoScanAsync(AutoScan.OnOpen);
+        if (_sharing.State != SharingState.Idle) return;
+        if (_pollTimer is not null)
+        {
+            if (!SameEndpoint(_reconnectTarget, reconnectTarget))
+            {
+                _reconnectCts?.Cancel();
+                _reconnectTarget = reconnectTarget;
+                _nextReconnectAttempt = default;
+            }
+            if (!_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
+            {
+                if (_watchCts is null)
+                {
+                    _watchCts = new CancellationTokenSource();
+                    _ = AutoScanAsync(AutoScan.OnOpen, _watchCts.Token);
+                }
+                StartWatchers();
+            }
+            return;
+        }
+        _reconnectTarget = reconnectTarget;
+        _nextReconnectAttempt = default;
         _pollTimer = new DispatcherTimer { Interval = PollInterval };
-        _pollTimer.Tick += (_, _) => _ = AutoScanAsync(AutoScan.Poll);
+        _pollTimer.Tick += (_, _) =>
+        {
+            if (_watchCts is null && !_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
+                StartWatching(_reconnectTarget);
+            if (_watchCts is { } watch) _ = AutoScanAsync(AutoScan.Poll, watch.Token);
+            if (_reconnectTarget is not null) TryAutoConnect();
+        };
         _pollTimer.Start();
-        StartWatchers();
+        if (!_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
+        {
+            _watchCts = new CancellationTokenSource();
+            _ = AutoScanAsync(AutoScan.OnOpen, _watchCts.Token);
+            StartWatchers();
+        }
     }
 
     public void StopWatching()
     {
         _pollTimer?.Stop();
         _pollTimer = null;
+        var watch = _watchCts;
+        _watchCts = null;
+        watch?.Cancel();
+        _reconnectTarget = null;
+        if (_device.State != ConnectionState.Connected) _reconnectCts?.Cancel();
         StopWatchers();
     }
+
+    internal void PauseWatchingForConnection()
+    {
+        _watchCts?.Cancel();
+        _watchCts = null;
+        StopWatchers();
+    }
+
+    private static bool SameEndpoint(TransportCandidate? left, TransportCandidate? right) =>
+        left is null ? right is null : right is not null && left.Kind == right.Kind && left.Id == right.Id;
 
     private void StartWatchers()
     {
@@ -272,27 +328,28 @@ public sealed class ConnectViewModel : PageViewModelBase
             watcher.StopWatching();
     }
 
-    /// <summary>Silent background scan: no busy bar, no notice, errors ignored.</summary>
-    private async Task AutoScanAsync(AutoScan trigger)
+    /// <summary>Background scan: no busy bar or notice; errors are logged for the next retry.</summary>
+    private async Task AutoScanAsync(AutoScan trigger, CancellationToken ct)
     {
-        if (_autoScanning || IsBusy) return;
+        if (_autoScanning || _connecting || IsBusy || _device.State != ConnectionState.Disconnected) return;
         var scannedKinds = ScannedKinds(trigger);
         if (scannedKinds.Count == 0) return;
 
         _autoScanning = true;
         try
         {
-            var found = await Task.Run(() => _device.ScanAsync(trigger));
-            if (_pollTimer is not null) Apply(found, scannedKinds);
+            var found = await Task.Run(() => _device.ScanAsync(trigger, ct));
+            if (!ct.IsCancellationRequested && _pollTimer is not null) Apply(found, scannedKinds);
         }
-        catch { /* next tick retries */ }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) { DiagnosticLog.Record("Automatic device scan failed", ex); }
         finally { _autoScanning = false; }
     }
 
     private Task ScanAsync()
     {
         _failedAutoConnect.Clear();
-        return RunAsync(async () =>
+        return RunWithWatchingPausedAsync(async () =>
         {
             var found = await Task.Run(() => _device.ScanAsync());
             Dispatcher.UIThread.Post(() => Apply(found, ScannedKinds(AutoScan.Never)));
@@ -303,7 +360,7 @@ public sealed class ConnectViewModel : PageViewModelBase
     }
 
     /// <summary>Opens the browser's Bluetooth chooser and selects the picked device, ready to connect.</summary>
-    private Task PickAsync() => RunAsync(async () =>
+    private Task PickAsync() => RunWithWatchingPausedAsync(async () =>
     {
         if (Picker is not { } picker) return;
         var picked = await picker.PickAsync();
@@ -315,8 +372,21 @@ public sealed class ConnectViewModel : PageViewModelBase
             Apply(known, [scanner.Kind]);
             Selected = Candidates.FirstOrDefault(c => c.Kind == picked.Kind && c.Id == picked.Id) ?? Selected;
         });
+
         Notify(string.Format(Strings.Connect_SelectedPressConnect, picked.DisplayName));
     });
+
+    private async Task RunWithWatchingPausedAsync(Func<Task> work)
+    {
+        if (_connecting || IsBusy) return;
+        _connecting = true;
+        try
+        {
+            PauseWatchingForConnection();
+            await RunAsync(work);
+        }
+        finally { _connecting = false; }
+    }
 
     private HashSet<TransportKind> ScannedKinds(AutoScan trigger) =>
         _device.Scanners.Where(s => DeviceService.RunsOn(s, trigger)).Select(s => s.Kind).ToHashSet();
@@ -353,18 +423,40 @@ public sealed class ConnectViewModel : PageViewModelBase
 
     private void TryAutoConnect()
     {
-        if (_pollTimer is null || _connecting || IsBusy || IsSharing || _autoConnectSuppressed
+        if (_pollTimer is null || _connecting || IsBusy || _sharing.State != SharingState.Idle || _autoConnectSuppressed
             || _device.State != ConnectionState.Disconnected)
             return;
 
-        if (AutoConnectDevices.FindSingleMatch(Candidates) is not { } match)
+        var reconnecting = _reconnectTarget is not null;
+        var match = reconnecting
+            ? Candidates.FirstOrDefault(c => SameEndpoint(c, _reconnectTarget))
+            : AutoConnectDevices.FindSingleMatch(Candidates);
+        if (match is null || reconnecting && !AutoConnectDevices.Contains(match))
             return;
 
-        if (_failedAutoConnect.Contains(AutoConnectDevices.KeyOf(match)))
+        if (reconnecting ? DateTime.UtcNow < _nextReconnectAttempt
+            : _failedAutoConnect.Contains(AutoConnectDevices.KeyOf(match)))
             return;
 
         Selected = match;
-        ActiveAutoConnectTask = ConnectToCandidateAsync(match);
+        if (reconnecting)
+        {
+            var cts = _reconnectCts = new CancellationTokenSource();
+            _nextReconnectAttempt = DateTime.UtcNow + PollInterval;
+            ActiveAutoConnectTask = ReconnectToCandidateAsync(match, cts);
+        }
+        else
+            ActiveAutoConnectTask = ConnectToCandidateAsync(match);
+    }
+
+    private async Task ReconnectToCandidateAsync(TransportCandidate candidate, CancellationTokenSource cts)
+    {
+        try { await ConnectToCandidateAsync(candidate, cts.Token); }
+        finally
+        {
+            if (ReferenceEquals(_reconnectCts, cts)) _reconnectCts = null;
+            cts.Dispose();
+        }
     }
 
     private Task ConnectAsync()
@@ -379,7 +471,7 @@ public sealed class ConnectViewModel : PageViewModelBase
         return ConnectToCandidateAsync(selected);
     }
 
-    private async Task ConnectToCandidateAsync(TransportCandidate candidate)
+    private async Task ConnectToCandidateAsync(TransportCandidate candidate, CancellationToken ct = default)
     {
         if (_connecting || IsBusy) return;
         _connecting = true;
@@ -388,25 +480,22 @@ public sealed class ConnectViewModel : PageViewModelBase
             await RunAsync(async () =>
             {
                 // A BLE connection attempt made while the adapter is scanning may stall or fail.
-                StopWatchers();
+                PauseWatchingForConnection();
                 // Off the UI thread for serial/network transports (opening a serial port blocks,
                 // sometimes for seconds); keep BLE on the UI thread where Android's GATT stack expects it.
                 try
                 {
                     if (candidate.Kind == TransportKind.Ble)
-                        await _device.ConnectAsync(candidate);
+                        await _device.ConnectAsync(candidate, ct);
                     else
-                        await Task.Run(() => _device.ConnectAsync(candidate));
+                        await Task.Run(() => _device.ConnectAsync(candidate, ct));
                     _failedAutoConnect.Clear();
                 }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
                 catch
                 {
                     _failedAutoConnect.Add(AutoConnectDevices.KeyOf(candidate));
                     throw;
-                }
-                finally
-                {
-                    if (_pollTimer is not null && _device.State != ConnectionState.Connected) StartWatchers();
                 }
             });
         }
@@ -416,25 +505,42 @@ public sealed class ConnectViewModel : PageViewModelBase
         }
     }
 
-    private Task ConnectManualAsync() => RunAsync(async () =>
-    {
-        _autoConnectSuppressed = false;
-        var candidate = TcpScanner.Candidate(ManualEndpoint);
-        await Task.Run(() => _device.ConnectAsync(candidate));
-    });
+    private Task ConnectManualAsync() => ConnectEnteredEndpointAsync(() => TcpScanner.Candidate(ManualEndpoint));
 
-    private Task ConnectSharedAsync() => RunAsync(async () =>
-    {
-        _autoConnectSuppressed = false;
-        var candidate = RelayScanner.Candidate(SharedCode);
-        await Task.Run(() => _device.ConnectAsync(candidate));
-    });
+    private Task ConnectSharedAsync() => ConnectEnteredEndpointAsync(() => RelayScanner.Candidate(SharedCode));
 
-    private Task ShareAsync() => RunAsync(async () =>
+    private async Task ConnectEnteredEndpointAsync(Func<TransportCandidate> candidate)
     {
-        if (Selected is null) { ReportError(Strings.Connect_SelectFirst); return; }
-        await _sharing.StartAsync(Selected);
-    });
+        if (_connecting || IsBusy) return;
+        _connecting = true;
+        try
+        {
+            await RunAsync(async () =>
+            {
+                _autoConnectSuppressed = false;
+                PauseWatchingForConnection();
+                var endpoint = candidate();
+                await Task.Run(() => _device.ConnectAsync(endpoint));
+            });
+        }
+        finally { _connecting = false; }
+    }
+
+    private async Task ShareAsync()
+    {
+        if (_connecting || IsBusy) return;
+        _connecting = true;
+        try
+        {
+            await RunAsync(async () =>
+            {
+                if (Selected is null) { ReportError(Strings.Connect_SelectFirst); return; }
+                PauseWatchingForConnection();
+                await _sharing.StartAsync(Selected);
+            });
+        }
+        finally { _connecting = false; }
+    }
 
     private Task StopSharingAsync() => RunAsync(() => _sharing.StopAsync());
 

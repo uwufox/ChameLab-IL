@@ -1,4 +1,10 @@
 using System.Linq;
+using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Threading;
+using System.Threading.Channels;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -16,6 +22,7 @@ using ChameLab.ViewModels;
 using ChameLab.Views;
 using ChameLab.Localization;
 using ChameLab.Sqlite;
+using ChameLab.Transport;
 using Xunit;
 
 namespace ChameLab.UI.Tests;
@@ -91,11 +98,11 @@ public sealed class PrivacyUiTests
             window.Content = tile;
             window.UpdateLayout();
             Assert.Contains(tile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Private LF");
-            PrivacySettings.Instance.HideCardNames = true;
+            PrivacySettings.Instance.HideNames = true;
             window.UpdateLayout();
             Assert.DoesNotContain(tile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Private LF");
             Assert.Contains(tile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "********");
-            PrivacySettings.Instance.HideCardNames = false;
+            PrivacySettings.Instance.HideNames = false;
             window.UpdateLayout();
             Assert.Contains(tile.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Private LF");
 
@@ -109,21 +116,24 @@ public sealed class PrivacyUiTests
             ToggleSwitch ToggleFor(string label) => settings.GetVisualDescendants().OfType<Grid>()
                 .Where(g => g.Children.OfType<TextBlock>().Any(t => t.Text == label))
                 .SelectMany(g => g.Children.OfType<ToggleSwitch>()).Single();
-            var dumps = ToggleFor(Strings.Privacy_Dumps);
-            var cardUids = ToggleFor(Strings.Privacy_CardUids);
-            Assert.False(dumps.IsChecked);
-            dumps.IsChecked = true;
-            Assert.True(cardUids.IsChecked);
-            Assert.False(cardUids.IsEnabled);
-            var allUids = ToggleFor(Strings.Privacy_AllUids);
-            allUids.IsChecked = true;
-            Assert.False(cardUids.IsEffectivelyVisible);
-            allUids.IsChecked = false;
-            Assert.True(cardUids.IsChecked);
-            Assert.False(cardUids.IsEnabled);
-            dumps.IsChecked = false;
-            Assert.True(cardUids.IsChecked);
-            Assert.True(cardUids.IsEnabled);
+            var sensitiveToggle = ToggleFor(Strings.Privacy_AllUids);
+            var names = ToggleFor(Strings.Privacy_SlotNames);
+            var privacyGroup = Assert.IsType<StackPanel>(Assert.IsType<Grid>(sensitiveToggle.Parent).Parent);
+            Assert.Equal(2, privacyGroup.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<ToggleSwitch>()).Count());
+            Assert.False(sensitiveToggle.IsChecked);
+            Assert.False(names.IsChecked);
+            sensitiveToggle.IsChecked = true;
+            Assert.True(PrivacySettings.Instance.HideDumps);
+            Assert.True(PrivacySettings.Instance.HideCardUidsEffective);
+            Assert.True(PrivacySettings.Instance.HideSlotUidsEffective);
+            Assert.False(names.IsChecked);
+            sensitiveToggle.IsChecked = false;
+            names.IsChecked = true;
+            Assert.True(PrivacySettings.Instance.HideCardNames);
+            Assert.True(PrivacySettings.Instance.HideSlotNames);
+            Assert.True(PrivacySettings.Instance.HideFolderNames);
+            Assert.False(sensitiveToggle.IsChecked);
+            names.IsChecked = false;
 
             var cardsVm = new CardsViewModel(new DeviceService([]), new CardLibrary(store), new DictionaryLibrary(store));
             var cardsView = new CardsView { DataContext = cardsVm };
@@ -139,7 +149,7 @@ public sealed class PrivacyUiTests
             cardsVm.NotifyLinkCopied();
             Dispatcher.UIThread.RunJobs();
             Assert.Contains("Secret card", cardsVm.Notice);
-            PrivacySettings.Instance.HideCardNames = true;
+            PrivacySettings.Instance.HideNames = true;
             Assert.Null(cardsVm.Notice);
             cardsVm.NotifyLinkCopied();
             Dispatcher.UIThread.RunJobs();
@@ -150,10 +160,10 @@ public sealed class PrivacyUiTests
             Assert.NotNull(memory);
             var dumpShield = Assert.IsType<PrivacyShield>(memory.Child);
             Assert.False(dumpShield.Hide);
-            PrivacySettings.Instance.HideDumps = true;
+            PrivacySettings.Instance.HideSensitiveData = true;
             window.UpdateLayout();
             Assert.True(dumpShield.Hide);
-            Assert.True(PrivacySettings.Instance.HideCardUids);
+            Assert.True(PrivacySettings.Instance.HideCardUidsEffective);
             Assert.Contains(dumpShield.GetVisualDescendants().OfType<Button>(),
                 b => Equals(b.Content, "********") && b.IsEffectivelyVisible);
             var dumpContent = Assert.IsAssignableFrom<Control>(dumpShield.Content);
@@ -256,11 +266,12 @@ public sealed class PrivacyUiTests
             RevealButton(decodedFields[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(RevealButton(decodedFields[1]).IsEffectivelyVisible);
 
-            var toolsVm = new ToolsViewModel(new DeviceService([]), new DictionaryLibrary(store), new CardLibrary(store));
+            var toolsDevice = new DeviceService([]);
+            var toolsVm = new ToolsViewModel(toolsDevice, new DictionaryLibrary(store), new CardLibrary(store));
             toolsVm.OpenComparison(compareA, compareB);
             var toolsView = new ToolsView { DataContext = toolsVm };
             window.Content = toolsView;
-            PrivacySettings.Instance.HideCardNames = true;
+            PrivacySettings.Instance.HideNames = true;
             window.UpdateLayout();
             var visibleTexts = toolsView.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToArray();
             Assert.DoesNotContain(visibleTexts, t => t.Text == "Private A" || t.Text == "Private B");
@@ -281,20 +292,62 @@ public sealed class PrivacyUiTests
             Assert.True(RevealButton(comparedMemory).IsEffectivelyVisible);
             Assert.Equal("Private A", compareA.Name);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, compareA.Uid);
-            PrivacySettings.Instance.HideDumps = false;
-            PrivacySettings.Instance.HideCardUids = false;
-            PrivacySettings.Instance.HideCardNames = false;
+            PrivacySettings.Instance.HideSensitiveData = false;
+            PrivacySettings.Instance.HideNames = false;
             window.UpdateLayout();
             Assert.All(comparedUids, s => Assert.False(s.Hide));
             Assert.False(comparedMemory.Hide);
             Assert.Contains(toolsView.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Private A");
 
-            PrivacySettings.Instance.HideDumps = true;
+            toolsVm.OpenClassicEnrollmentCommand.Execute(null);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(toolsVm, ClassicEnrollmentStep.Result);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentSlotSaveError))!
+                .SetValue(toolsVm, "Slot save failed");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var slotError = toolsView.GetVisualDescendants().OfType<TextBlock>()
+                .Single(t => t.Text == "Slot save failed");
+            var retrySlot = toolsView.GetVisualDescendants().OfType<Button>()
+                .Single(b => ReferenceEquals(b.Command, toolsVm.RetryClassicEnrollmentSlotSaveCommand));
+            Assert.True(slotError.IsEffectivelyVisible);
+            Assert.True(retrySlot.IsEffectivelyVisible);
+            Assert.False(retrySlot.IsEffectivelyEnabled);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentSlotSaveError))!
+                .SetValue(toolsVm, null);
+            window.UpdateLayout();
+            Assert.False(slotError.IsEffectivelyVisible);
+            Assert.False(retrySlot.IsEffectivelyVisible);
+
+            PrivacySettings.Instance.HideSensitiveData = true;
+            toolsVm.ClassicEnrollmentResultName = "IL DEADBEEF";
+            var resultCombo = new ClassicEnrollmentCombination([
+                new ClassicEnrollmentKeyEntry(0, MfKeyType.A, System.Convert.FromHexString("112233445566")),
+                new ClassicEnrollmentKeyEntry(1, MfKeyType.A, System.Convert.FromHexString("AABBCCDDEEFF")),
+            ]);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentConfirmedCombo))!
+                .SetValue(toolsVm, resultCombo);
+            window.UpdateLayout();
+            var resultName = toolsView.GetVisualDescendants().OfType<PrivacyShield>()
+                .Single(s => s.IsEffectivelyVisible && s.Content is TextBox { Text: "IL DEADBEEF" });
+            Assert.True(resultName.Hide);
+            var resultKeys = toolsView.GetVisualDescendants().OfType<PrivacyShield>()
+                .Where(s => s.IsEffectivelyVisible && s.Content is TextBlock t
+                    && (t.Text == "112233445566" || t.Text == "AABBCCDDEEFF")).ToArray();
+            Assert.Equal(2, resultKeys.Length);
+            Assert.All(resultKeys, s => Assert.True(RevealButton(s).IsEffectivelyVisible));
+            RevealButton(resultKeys[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(RevealButton(resultKeys[0]).IsVisible);
+            Assert.True(RevealButton(resultKeys[1]).IsEffectivelyVisible);
+            toolsVm.ClassicEnrollmentResultName = "Office";
+            window.UpdateLayout();
+            Assert.False(resultName.Hide);
+
             toolsVm.OpenPcf7931Command.Execute(null);
             window.UpdateLayout();
             var byteShield = toolsView.GetVisualDescendants().OfType<PrivacyShield>()
                 .Single(s => s.IsEffectivelyVisible && ReferenceEquals(s.RevealScope, toolsVm.Pcf7931SingleBlockBuffer)
-                    && s.Content is HexBox);
+                    && s.Content is HexBox { ByteLengths: "1" });
             RevealButton(byteShield).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             toolsVm.Pcf7931ByteIndex = 1;
             Assert.True(RevealButton(byteShield).IsEffectivelyVisible);
@@ -302,13 +355,55 @@ public sealed class PrivacyUiTests
             toolsVm.Pcf7931SelectedBlock = 3;
             Assert.True(RevealButton(byteShield).IsEffectivelyVisible);
 
+            toolsVm.OpenConsoleCommand.Execute(null);
+            window.UpdateLayout();
+            var consoleInput = toolsView.GetVisualDescendants().OfType<PrivacyShield>()
+                .Single(s => s.Content is TextBox { Name: "ConsoleInput" });
+            var consoleOutput = toolsView.GetVisualDescendants().OfType<PrivacyShield>()
+                .Single(s => s.Content is ScrollViewer { Name: "ConsoleScroller" });
+            Assert.True(RevealButton(consoleInput).IsEffectivelyVisible);
+            Assert.True(RevealButton(consoleOutput).IsEffectivelyVisible);
+            RevealButton(consoleOutput).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(RevealButton(consoleInput).IsEffectivelyVisible);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ConsoleText))!
+                .SetValue(toolsVm, new ConsoleOutput("04A1B2C3", []));
+            Assert.True(RevealButton(consoleOutput).IsEffectivelyVisible);
+            PrivacySettings.Instance.HideSensitiveData = false;
+            PrivacySettings.Instance.HideNames = true;
+            window.UpdateLayout();
+            Assert.False(consoleInput.Hide);
+            Assert.False(consoleOutput.Hide);
+
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(toolsVm, ClassicEnrollmentStep.Result);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentResultCard))!
+                .SetValue(toolsVm, compareA);
+            var setDeviceState = typeof(DeviceService).GetMethod("SetState",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            setDeviceState.Invoke(toolsDevice, [ConnectionState.Connected]);
+            Dispatcher.UIThread.RunJobs();
+            toolsVm.SelectClassicEnrollmentWriteSlotCommand.Execute(toolsVm.ClassicEnrollmentWriteSlotTargets[2]);
+            Assert.True(toolsVm.OpenClassicEnrollmentSlotPickerCommand.CanExecute(null));
+            Assert.True(toolsVm.LoadClassicEnrollmentToSlotCommand.CanExecute(null));
+            Assert.True(toolsVm.ClassicEnrollmentBackToEmulateCommand.CanExecute(null));
+            setDeviceState.Invoke(toolsDevice, [ConnectionState.Disconnected]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(toolsVm.OpenClassicEnrollmentSlotPickerCommand.CanExecute(null));
+            Assert.False(toolsVm.LoadClassicEnrollmentToSlotCommand.CanExecute(null));
+            Assert.True(toolsVm.ClassicEnrollmentBackToEmulateCommand.CanExecute(null));
+            setDeviceState.Invoke(toolsDevice, [ConnectionState.Connected]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(toolsVm.OpenClassicEnrollmentSlotPickerCommand.CanExecute(null));
+            Assert.True(toolsVm.LoadClassicEnrollmentToSlotCommand.CanExecute(null));
+            Assert.True(toolsVm.ClassicEnrollmentBackToEmulateCommand.CanExecute(null));
+
             var device = new DeviceService([]);
             var mainVm = new MainViewModel(device, new CardLibrary(store), new DictionaryLibrary(store),
                 new FirmwareUpdateService(device, []));
             var main = new MainView { DataContext = mainVm };
             window.Content = main;
-            PrivacySettings.Instance.HideCardNames = true;
-            PrivacySettings.Instance.HideCardUids = true;
+            PrivacySettings.Instance.HideNames = true;
+            PrivacySettings.Instance.HideSensitiveData = true;
             Assert.True(mainVm.Cards.Mfkey32.OpenAsync(compareA).IsCompletedSuccessfully);
             window.UpdateLayout();
             var mfkeyHeader = main.GetVisualDescendants().OfType<TextBlock>()
@@ -316,6 +411,143 @@ public sealed class PrivacyUiTests
                 .Single(t => t.Inlines!.OfType<Run>().Any(r => r.Text == "********")
                     && t.Inlines!.OfType<Run>().Count() == 3);
             Assert.All(mfkeyHeader.Inlines!.OfType<Run>().Where(r => r.Text != "  "), r => Assert.Equal("********", r.Text));
+
+            var scanner = new WizardReconnectScanner();
+            var reconnectDevice = new DeviceService([scanner]);
+            void PumpUntil(Func<bool> done)
+            {
+                var until = DateTime.UtcNow.AddSeconds(10);
+                while (!done() && DateTime.UtcNow < until)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Thread.Sleep(20);
+                }
+                Assert.True(done());
+                Dispatcher.UIThread.RunJobs();
+            }
+            var connectTask = Task.Run(() => reconnectDevice.ConnectAsync(WizardReconnectScanner.Candidate));
+            PumpUntil(() => connectTask.IsCompleted);
+            Assert.True(connectTask.IsCompletedSuccessfully, connectTask.Exception?.ToString());
+            var reconnectMain = new MainViewModel(reconnectDevice, new CardLibrary(store), new DictionaryLibrary(store),
+                new FirmwareUpdateService(reconnectDevice, []));
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.CurrentPage))!.SetValue(reconnectMain, reconnectMain.Tools);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.Tool))!
+                .SetValue(reconnectMain.Tools, SniffTool.ClassicEnrollment);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(reconnectMain.Tools, ClassicEnrollmentStep.Collect);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentResultCard))!
+                .SetValue(reconnectMain.Tools, compareA);
+            scanner.LastTransport!.Drop();
+            PumpUntil(() => reconnectDevice.State == ConnectionState.Disconnected && reconnectMain.ConnectionLostMessage is not null);
+            Assert.Equal(1, scanner.Connections);
+            Assert.Equal(Strings.Main_ConnectionLostManual, reconnectMain.ConnectionLostMessage);
+            var lossView = new MainView { DataContext = reconnectMain };
+            window.Content = lossView;
+            window.UpdateLayout();
+            Assert.Contains(lossView.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == Strings.Main_ConnectionLostManual);
+
+            typeof(PageViewModelBase).GetProperty(nameof(PageViewModelBase.IsBusy))!.SetValue(reconnectMain.Cards, true);
+            reconnectMain.Connect.Selected = WizardReconnectScanner.Candidate;
+            reconnectMain.Connect.AutoConnectSelected = true;
+            var scansWhileBusy = scanner.Scans;
+            Thread.Sleep(300);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, scanner.Connections);
+            Assert.Equal(scansWhileBusy, scanner.Scans);
+            Assert.Equal(ConnectionState.Disconnected, reconnectDevice.State);
+            Assert.Equal(Strings.Main_ConnectionLostAuto, reconnectMain.ConnectionLostMessage);
+            typeof(PageViewModelBase).GetProperty(nameof(PageViewModelBase.IsBusy))!.SetValue(reconnectMain.Cards, false);
+            PumpUntil(() => reconnectDevice.State == ConnectionState.Connected);
+            Assert.Equal(2, scanner.Connections);
+            PumpUntil(() => reconnectMain.ConnectionLostMessage is null);
+
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(reconnectMain.Tools, ClassicEnrollmentStep.Result);
+            PumpUntil(() => reconnectMain.Tools.OpenClassicEnrollmentSlotPickerCommand.CanExecute(null));
+            Assert.True(reconnectMain.Tools.OpenClassicEnrollmentSlotPickerCommand.CanExecute(null));
+            Assert.True(reconnectMain.Tools.ClassicEnrollmentBackToEmulateCommand.CanExecute(null));
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(reconnectMain.Tools, ClassicEnrollmentStep.Setup);
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.CurrentPage))!.SetValue(reconnectMain, reconnectMain.Cards);
+            scanner.Available = false;
+            scanner.LastTransport!.HoldBlockWrite = true;
+            var interruptedWrite = Task.Run(() => reconnectDevice.Client!.Mf1WriteBlockAsync(1, MfKeyType.A, new byte[6], new byte[16]));
+            PumpUntil(() => scanner.LastTransport.WriteStarted.Task.IsCompleted);
+            scanner.LastTransport!.Drop();
+            PumpUntil(() => interruptedWrite.IsCompleted && reconnectDevice.State == ConnectionState.Disconnected
+                && reconnectMain.ConnectionLostMessage is not null);
+            Assert.True(interruptedWrite.IsFaulted);
+            Assert.Equal(Strings.Main_ConnectionLostAuto, reconnectMain.ConnectionLostMessage);
+            PumpUntil(() => scanner.Scans >= 2);
+            scanner.Available = true;
+            var poll = (Task)typeof(ConnectViewModel).GetMethod("AutoScanAsync",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(reconnectMain.Connect, [AutoScan.Poll, CancellationToken.None])!;
+            PumpUntil(() => poll.IsCompleted && reconnectDevice.State == ConnectionState.Connected);
+            Assert.Equal(3, scanner.Connections);
+            Assert.DoesNotContain(Command.Mf1WriteOneBlock, scanner.LastTransport!.Commands);
+            PumpUntil(() => reconnectMain.ConnectionLostMessage is null);
+
+            var disconnectTask = (Task)typeof(MainViewModel).GetMethod("DisconnectAsync",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(reconnectMain, null)!;
+            PumpUntil(() => disconnectTask.IsCompleted);
+            Assert.True(disconnectTask.IsCompletedSuccessfully, disconnectTask.Exception?.ToString());
+            Thread.Sleep(2200);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(3, scanner.Connections);
+            Assert.Null(reconnectMain.ConnectionLostMessage);
+            AutoConnectDevices.Set(WizardReconnectScanner.Candidate, false);
+
+            var bleScanner = new WizardBleReconnectScanner();
+            var bleDevice = new DeviceService([bleScanner]);
+            connectTask = Task.Run(() => bleDevice.ConnectAsync(WizardBleReconnectScanner.Candidate));
+            PumpUntil(() => connectTask.IsCompleted);
+            Assert.True(connectTask.IsCompletedSuccessfully, connectTask.Exception?.ToString());
+            var bleMain = new MainViewModel(bleDevice, new CardLibrary(store), new DictionaryLibrary(store),
+                new FirmwareUpdateService(bleDevice, []));
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.CurrentPage))!.SetValue(bleMain, bleMain.Tools);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.Tool))!
+                .SetValue(bleMain.Tools, SniffTool.ClassicEnrollment);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(bleMain.Tools, ClassicEnrollmentStep.Result);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentResultCard))!
+                .SetValue(bleMain.Tools, compareA);
+            bleScanner.LastTransport!.Drop();
+            PumpUntil(() => bleDevice.State == ConnectionState.Disconnected && bleMain.ConnectionLostMessage is not null);
+            Assert.Equal(1, bleScanner.Connections);
+            Assert.False(bleScanner.IsWatching);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(bleMain.Tools, ClassicEnrollmentStep.Collect);
+            bleMain.Connect.Selected = WizardBleReconnectScanner.Candidate;
+            bleMain.Connect.AutoConnectSelected = true;
+            PumpUntil(() => bleDevice.State == ConnectionState.Connected);
+            Assert.Equal(2, bleScanner.Connections);
+            Assert.False(bleScanner.ConnectedWhileWatching);
+            typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentStep))!
+                .SetValue(bleMain.Tools, ClassicEnrollmentStep.Setup);
+            disconnectTask = Task.Run(() => bleDevice.DisconnectAsync());
+            PumpUntil(() => disconnectTask.IsCompleted);
+            Assert.True(disconnectTask.IsCompletedSuccessfully, disconnectTask.Exception?.ToString());
+            AutoConnectDevices.Set(WizardBleReconnectScanner.Candidate, false);
+
+            AutoConnectDevices.Set(WizardReconnectScanner.Candidate, true);
+            var startupScanner = new WizardReconnectScanner { Available = false };
+            var startupDevice = new DeviceService([startupScanner]);
+            var startupMain = new MainViewModel(startupDevice, new CardLibrary(store), new DictionaryLibrary(store),
+                new FirmwareUpdateService(startupDevice, []));
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.CurrentPage))!.SetValue(startupMain, startupMain.Tools);
+            PumpUntil(() => startupScanner.Scans > 0);
+            startupScanner.Available = true;
+            poll = (Task)typeof(ConnectViewModel).GetMethod("AutoScanAsync",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(startupMain.Connect, [AutoScan.Poll, CancellationToken.None])!;
+            PumpUntil(() => poll.IsCompleted && startupDevice.State == ConnectionState.Connected);
+            Assert.Equal(1, startupScanner.Connections);
+            startupMain.Connect.SuppressAutoConnect();
+            disconnectTask = Task.Run(() => startupDevice.DisconnectAsync());
+            PumpUntil(() => disconnectTask.IsCompleted);
+            AutoConnectDevices.Set(WizardReconnectScanner.Candidate, false);
         }
         finally { window.Close(); }
     }
@@ -323,5 +555,108 @@ public sealed class PrivacyUiTests
     public sealed class TestApp : App
     {
         public override void OnFrameworkInitializationCompleted() { }
+    }
+
+    private sealed class WizardReconnectScanner : ITransportScanner
+    {
+        public static readonly TransportCandidate Candidate = new(TransportKind.Serial, "test-wizard", "Test device");
+        private int _connections;
+        private int _scans;
+        public int Connections => Volatile.Read(ref _connections);
+        public int Scans => Volatile.Read(ref _scans);
+        public bool Available { get; set; } = true;
+        public WizardReconnectTransport? LastTransport { get; private set; }
+        public TransportKind Kind => TransportKind.Serial;
+        public string DisplayName => "Test scanner";
+        public AutoScan AutoScan => AutoScan.Poll;
+        public Task<IReadOnlyList<TransportCandidate>> ScanAsync(CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _scans);
+            return Task.FromResult<IReadOnlyList<TransportCandidate>>(Available ? [Candidate] : []);
+        }
+        public ITransport Create(TransportCandidate candidate)
+        {
+            Interlocked.Increment(ref _connections);
+            return LastTransport = new WizardReconnectTransport(TransportKind.Serial);
+        }
+    }
+
+    private sealed class WizardBleReconnectScanner : ITransportScanner, ITransportWatcher
+    {
+        public static readonly TransportCandidate Candidate = new(TransportKind.Ble, "test-ble", "Test BLE device");
+        public int Connections { get; private set; }
+        public bool IsWatching { get; private set; }
+        public bool ConnectedWhileWatching { get; private set; }
+        public WizardReconnectTransport? LastTransport { get; private set; }
+        public TransportKind Kind => TransportKind.Ble;
+        public string DisplayName => "Test BLE scanner";
+        public Task<IReadOnlyList<TransportCandidate>> ScanAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TransportCandidate>>([Candidate]);
+        public void StartWatching(Action<IReadOnlyList<TransportCandidate>> changed)
+        {
+            IsWatching = true;
+            changed([Candidate]);
+        }
+        public void StopWatching() => IsWatching = false;
+        public ITransport Create(TransportCandidate candidate)
+        {
+            Connections++;
+            ConnectedWhileWatching |= IsWatching;
+            return LastTransport = new WizardReconnectTransport(TransportKind.Ble);
+        }
+    }
+
+    private sealed class WizardReconnectTransport(TransportKind kind) : ITransport
+    {
+        private readonly Channel<byte[]> _replies = Channel.CreateUnbounded<byte[]>();
+        private readonly FrameParser _parser = new();
+        public TransportKind Kind => kind;
+        public string DisplayName => "Test device";
+        public bool IsConnected { get; private set; }
+        public bool HoldBlockWrite { get; set; }
+        public TaskCompletionSource WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ConcurrentQueue<Command> Commands { get; } = new();
+        public void Drop() => _replies.Writer.TryComplete(new InvalidOperationException("Simulated connection loss"));
+        public Task ConnectAsync(CancellationToken ct = default)
+        {
+            IsConnected = true;
+            return Task.CompletedTask;
+        }
+        public Task WriteAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
+        {
+            foreach (var request in _parser.Push(data))
+            {
+                Commands.Enqueue(request.Command);
+                if (HoldBlockWrite && request.Command == Command.Mf1WriteOneBlock)
+                {
+                    WriteStarted.TrySetResult();
+                    continue;
+                }
+                byte[] payload = request.Command switch
+                {
+                    Command.GetAppVersion => [2, 4],
+                    Command.GetDeviceModel => [0],
+                    Command.GetDeviceChipId => [1, 2, 3, 4, 5, 6, 7, 8],
+                    Command.GetDeviceAddress => [1, 2, 3, 4, 5, 6],
+                    Command.GetDeviceMode => [(byte)DeviceMode.Tag],
+                    Command.GetActiveSlot => [0],
+                    Command.GetSlotInfo or Command.GetEnabledSlots => new byte[16],
+                    _ => [],
+                };
+                _replies.Writer.TryWrite(FrameCodec.Encode(request.Command, payload, (ushort)Status.Success));
+            }
+            return Task.CompletedTask;
+        }
+        public async Task<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            var reply = await _replies.Reader.ReadAsync(ct);
+            reply.CopyTo(buffer);
+            return reply.Length;
+        }
+        public ValueTask DisposeAsync()
+        {
+            IsConnected = false;
+            return ValueTask.CompletedTask;
+        }
     }
 }

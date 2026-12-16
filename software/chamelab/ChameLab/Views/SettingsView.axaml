@@ -443,36 +443,11 @@
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Text="{x:Static loc:Strings.Privacy_AllUids}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideAllUids}" />
+            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideSensitiveData}" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Text="{x:Static loc:Strings.Privacy_SlotNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideSlotNames}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,0,0,0" IsVisible="{Binding !Privacy.HideAllUids}">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_SlotUids}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideSlotUids}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_CardNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideCardNames}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,0,0,0" IsVisible="{Binding !Privacy.HideAllUids}">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_CardUids}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideCardUids}"
-                          IsEnabled="{Binding !Privacy.HideDumps}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_FolderNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideFolderNames}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_DictionaryNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideDictionaryNames}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Text="{x:Static loc:Strings.Privacy_Dumps}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideDumps}" />
+            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideNames}" />
           </Grid>
         </StackPanel>
       </Border>

@@ -13,9 +13,9 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Privacy_Title" xml:space="preserve"><value>Приватный демо-режим</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Скрывает выбранные данные в списках, сведениях о слотах, редакторах карт и визарде Classic Enrollment. Нажмите на звёздочки, чтобы показать поле. На других экранах данные могут быть видимы. Скрытие дампов также включает скрытие UID карт.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Скрыть UID в этих разделах</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Скрыть названия слотов</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Нажмите на звёздочки, чтобы показать поле. Маскировка влияет на отображение, но не на копирование и экспорт; на других экранах данные могут быть видимы.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Скрыть UID и содержимое дампов и ключей</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Скрыть названия слотов, карт, папок и словарей</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Скрыть UID слотов</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Скрыть названия сохранённых карт</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Скрыть UID сохранённых карт</value></data>
@@ -1362,6 +1362,18 @@
   </data>
   <data name="Tools_ClassicEnrollmentNoKeysError" xml:space="preserve">
     <value>Ключи не собраны.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить слот {0}: {1} Данные слота могут быть неполными или несохранёнными. Перед повтором подключите то же устройство; в слоте должна оставаться та же карта.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotIdentityChanged" xml:space="preserve">
+    <value>В слоте больше нет карты, зарегистрированной визардом. Ключи не записаны.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentRetrySlotSave" xml:space="preserve">
+    <value>Повторить сохранение слота</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotSaved" xml:space="preserve">
+    <value>Слот сохранён.</value>
   </data>
   <data name="Tools_ClassicEnrollmentCombinationCycleRestarted" xml:space="preserve">
     <value>Перебор комбинаций начат заново.</value>
@@ -5677,4 +5689,6 @@ B - импортируемый объект</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Закрыть конфиг (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Соединение потеряно. Устройство подключится автоматически, когда станет доступно. Прерванную операцию запустите заново самостоятельно.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Соединение потеряно. Подключите устройство вручную и запустите прерванную операцию заново.</value></data>
 </root>

@@ -10,67 +10,53 @@ public sealed class PrivacySettings : ReactiveObject
     private static bool Read(string key) =>
         AppSettings.Get(key) is JsonValue value && value.TryGetValue<bool>(out var enabled) && enabled;
 
-    private void Set(string key, bool value, string property)
+    private static bool ReadGroup(string key, params string[] legacyKeys)
     {
-        if (Read(key) == value) return;
-        AppSettings.Set(key, value);
-        this.RaisePropertyChanged(property);
-        this.RaisePropertyChanged(nameof(HideSlotUidsEffective));
-        this.RaisePropertyChanged(nameof(HideCardUidsEffective));
+        if (AppSettings.Get(key) is JsonValue value && value.TryGetValue<bool>(out var enabled))
+            return enabled;
+        foreach (var legacyKey in legacyKeys)
+            if (Read(legacyKey)) return true;
+        return false;
     }
 
-    public bool HideAllUids
+    public bool HideSensitiveData
     {
-        get => Read("privacyHideAllUids");
-        set => Set("privacyHideAllUids", value, nameof(HideAllUids));
-    }
-
-    public bool HideSlotNames
-    {
-        get => Read("privacyHideSlotNames");
-        set => Set("privacyHideSlotNames", value, nameof(HideSlotNames));
-    }
-
-    public bool HideSlotUids
-    {
-        get => Read("privacyHideSlotUids");
-        set => Set("privacyHideSlotUids", value, nameof(HideSlotUids));
-    }
-
-    public bool HideCardNames
-    {
-        get => Read("privacyHideCardNames");
-        set => Set("privacyHideCardNames", value, nameof(HideCardNames));
-    }
-
-    public bool HideCardUids
-    {
-        get => Read("privacyHideCardUids");
-        set => Set("privacyHideCardUids", value || HideDumps, nameof(HideCardUids));
-    }
-
-    public bool HideFolderNames
-    {
-        get => Read("privacyHideFolderNames");
-        set => Set("privacyHideFolderNames", value, nameof(HideFolderNames));
-    }
-
-    public bool HideDictionaryNames
-    {
-        get => Read("privacyHideDictionaryNames");
-        set => Set("privacyHideDictionaryNames", value, nameof(HideDictionaryNames));
-    }
-
-    public bool HideDumps
-    {
-        get => Read("privacyHideDumps");
+        get => ReadGroup("privacyHideSensitiveData", "privacyHideAllUids", "privacyHideSlotUids",
+            "privacyHideCardUids", "privacyHideDumps");
         set
         {
-            if (value) HideCardUids = true;
-            Set("privacyHideDumps", value, nameof(HideDumps));
+            if (HideSensitiveData == value) return;
+            AppSettings.Set("privacyHideSensitiveData", value);
+            this.RaisePropertyChanged(nameof(HideSensitiveData));
+            this.RaisePropertyChanged(nameof(HideAllUids));
+            this.RaisePropertyChanged(nameof(HideSlotUidsEffective));
+            this.RaisePropertyChanged(nameof(HideCardUidsEffective));
+            this.RaisePropertyChanged(nameof(HideDumps));
         }
     }
 
-    public bool HideSlotUidsEffective => HideAllUids || HideSlotUids;
-    public bool HideCardUidsEffective => HideAllUids || HideCardUids || HideDumps;
+    public bool HideNames
+    {
+        get => ReadGroup("privacyHideNames", "privacyHideSlotNames", "privacyHideCardNames",
+            "privacyHideFolderNames", "privacyHideDictionaryNames");
+        set
+        {
+            if (HideNames == value) return;
+            AppSettings.Set("privacyHideNames", value);
+            this.RaisePropertyChanged(nameof(HideNames));
+            this.RaisePropertyChanged(nameof(HideSlotNames));
+            this.RaisePropertyChanged(nameof(HideCardNames));
+            this.RaisePropertyChanged(nameof(HideFolderNames));
+            this.RaisePropertyChanged(nameof(HideDictionaryNames));
+        }
+    }
+
+    public bool HideAllUids => HideSensitiveData;
+    public bool HideSlotUidsEffective => HideSensitiveData;
+    public bool HideCardUidsEffective => HideSensitiveData;
+    public bool HideDumps => HideSensitiveData;
+    public bool HideSlotNames => HideNames;
+    public bool HideCardNames => HideNames;
+    public bool HideFolderNames => HideNames;
+    public bool HideDictionaryNames => HideNames;
 }

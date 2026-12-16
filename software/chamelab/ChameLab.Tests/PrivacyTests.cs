@@ -15,7 +15,7 @@ namespace ChameLab.Tests;
 public sealed class PrivacyTests
 {
     [Fact]
-    public void SettingsDefaultOffPersistAndGlobalUidTakesPriority()
+    public void TwoSettingsAreIndependentPersistAndNotifyExistingBindings()
     {
         var originalStore = AppServices.Store;
         AppServices.Register([], new MemoryKeyValueStore());
@@ -23,31 +23,34 @@ public sealed class PrivacyTests
         try
         {
             var privacy = PrivacySettings.Instance;
-            Assert.False(privacy.HideAllUids);
-            Assert.False(privacy.HideSlotNames);
-            Assert.False(privacy.HideSlotUidsEffective);
-            Assert.False(privacy.HideCardNames);
-            Assert.False(privacy.HideCardUidsEffective);
-            Assert.False(privacy.HideFolderNames);
-            Assert.False(privacy.HideDictionaryNames);
-            Assert.False(privacy.HideDumps);
+            Assert.False(privacy.HideSensitiveData);
+            Assert.False(privacy.HideNames);
 
             var changes = new List<string?>();
             void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => changes.Add(e.PropertyName);
             privacy.PropertyChanged += Changed;
             try
             {
-                privacy.HideSlotUids = true;
-                privacy.HideAllUids = true;
+                privacy.HideSensitiveData = true;
                 Assert.True(privacy.HideSlotUidsEffective);
                 Assert.True(privacy.HideCardUidsEffective);
+                Assert.True(privacy.HideDumps);
+                Assert.False(privacy.HideNames);
                 Assert.Contains(nameof(privacy.HideCardUidsEffective), changes);
+                Assert.Contains(nameof(privacy.HideDumps), changes);
+                privacy.HideNames = true;
+                Assert.True(privacy.HideSlotNames);
+                Assert.True(privacy.HideCardNames);
+                Assert.True(privacy.HideFolderNames);
+                Assert.True(privacy.HideDictionaryNames);
+                Assert.Contains(nameof(privacy.HideFolderNames), changes);
                 AppSettings.Reload();
-                Assert.True(privacy.HideAllUids);
-                Assert.True(privacy.HideSlotUids);
-                privacy.HideAllUids = false;
-                Assert.True(privacy.HideSlotUidsEffective);
+                Assert.True(privacy.HideSensitiveData);
+                Assert.True(privacy.HideNames);
+                privacy.HideSensitiveData = false;
                 Assert.False(privacy.HideCardUidsEffective);
+                Assert.False(privacy.HideDumps);
+                Assert.True(privacy.HideNames);
             }
             finally { privacy.PropertyChanged -= Changed; }
         }
@@ -58,8 +61,16 @@ public sealed class PrivacyTests
         }
     }
 
-    [Fact]
-    public void HidingDumpsEnablesAndKeepsCardUidPrivacy()
+    [Theory]
+    [InlineData("privacyHideAllUids", true)]
+    [InlineData("privacyHideSlotUids", true)]
+    [InlineData("privacyHideCardUids", true)]
+    [InlineData("privacyHideDumps", true)]
+    [InlineData("privacyHideSlotNames", false)]
+    [InlineData("privacyHideCardNames", false)]
+    [InlineData("privacyHideFolderNames", false)]
+    [InlineData("privacyHideDictionaryNames", false)]
+    public void LegacySettingsMigrateWithoutExposingData(string key, bool sensitive)
     {
         var originalStore = AppServices.Store;
         AppServices.Register([], new MemoryKeyValueStore());
@@ -67,30 +78,21 @@ public sealed class PrivacyTests
         try
         {
             var privacy = PrivacySettings.Instance;
-            var changes = new List<string?>();
-            void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => changes.Add(e.PropertyName);
-            privacy.PropertyChanged += Changed;
-            try
+            AppSettings.Set(key, true);
+            Assert.Equal(sensitive, privacy.HideSensitiveData);
+            Assert.Equal(!sensitive, privacy.HideNames);
+            if (sensitive)
             {
-                privacy.HideDumps = true;
-                Assert.True(privacy.HideDumps);
-                Assert.True(privacy.HideCardUids);
-                Assert.True(privacy.HideCardUidsEffective);
-                Assert.Contains(nameof(privacy.HideDumps), changes);
-                Assert.Contains(nameof(privacy.HideCardUids), changes);
-                privacy.HideCardUids = false;
-                Assert.True(privacy.HideCardUids);
+                privacy.HideSensitiveData = false;
                 AppSettings.Reload();
-                Assert.True(privacy.HideDumps);
-                Assert.True(privacy.HideCardUids);
-                privacy.HideDumps = false;
-                Assert.True(privacy.HideCardUids);
-                privacy.HideCardUids = false;
                 Assert.False(privacy.HideCardUidsEffective);
-                privacy.HideAllUids = true;
-                Assert.True(privacy.HideCardUidsEffective);
             }
-            finally { privacy.PropertyChanged -= Changed; }
+            else
+            {
+                privacy.HideNames = false;
+                AppSettings.Reload();
+                Assert.False(privacy.HideNames);
+            }
         }
         finally
         {
@@ -142,6 +144,15 @@ public sealed class PrivacyTests
         Assert.Equal(text, PrivacyTextBlock.Mask(text, false, false, uid));
         Assert.Equal("-", PrivacyTextBlock.Mask("-", false, true, "-"));
     }
+
+    [Theory]
+    [InlineData("IL DEADBEEF", false, true, true)]
+    [InlineData("Office", false, true, false)]
+    [InlineData("Office", true, false, true)]
+    [InlineData("IL DEADBEEF", false, false, false)]
+    public void NameInputHidesEmbeddedUidWithoutHidingOtherNames(string value, bool hideNames, bool hideData, bool expected) =>
+        Assert.Equal(expected, PrivacyNameInputConverter.Instance.Convert(
+            [value, hideNames, hideData], typeof(bool), null, CultureInfo.InvariantCulture));
 
     [Fact]
     public void TooltipMaskWaitsForPrivacyStateAndRestoresOriginalWhenDisabled()

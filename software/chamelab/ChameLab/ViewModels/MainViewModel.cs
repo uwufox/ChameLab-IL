@@ -2,6 +2,7 @@ using System;
 using System.Windows.Input;
 ﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 using ChameLab.Services;
 using ChameLab.Services.Sqlite;
@@ -23,6 +24,9 @@ public sealed class MainViewModel : ViewModelBase
 
     private DateTime _exitHintShownAt;
     private readonly DispatcherTimer _liveRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer _reconnectWaitTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private bool _connectionLost;
+    private int _connectionNoticeVersion;
     private byte _liveSlotsDirty;
     private byte _liveEditorDirty;
     private bool _liveRefreshing;
@@ -67,6 +71,17 @@ public sealed class MainViewModel : ViewModelBase
             };
 
         _liveRefreshTimer.Tick += async (_, _) => await RefreshLiveDeviceAsync();
+        _reconnectWaitTimer.Tick += (_, _) => UpdateWatching();
+        device.ConnectionLost += () =>
+        {
+            var version = Volatile.Read(ref _connectionNoticeVersion);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (version != _connectionNoticeVersion) return;
+                _connectionLost = true;
+                this.RaisePropertyChanged(nameof(ConnectionLostMessage));
+            });
+        };
         device.DeviceChanged += state =>
         {
             var source = device.Client;
@@ -116,6 +131,7 @@ public sealed class MainViewModel : ViewModelBase
             RaiseHeaderBatteryChanged();
             UpdateContentBackTarget();
             RaiseLibraryStateChanged();
+            this.RaisePropertyChanged(nameof(ConnectionLostMessage));
         };
 
         RetryLibraryCommand = ReactiveCommand.CreateFromTask(RetryLibraryAsync);
@@ -152,10 +168,14 @@ public sealed class MainViewModel : ViewModelBase
         Tools.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ToolsViewModel.IsConsoleRunning)) this.RaisePropertyChanged(nameof(IsNavigationLocked));
+            if (e.PropertyName is nameof(ToolsViewModel.HasActivity) or nameof(ToolsViewModel.IsConsoleRunning))
+                UpdateWatching();
         };
         Cards.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CardsViewModel.CurrentFolder)) RaiseNavSelection();
+            if (e.PropertyName is nameof(CardsViewModel.HasActivity) or nameof(CardsViewModel.IsWriting)
+                or nameof(CardsViewModel.IsDumpRunning)) UpdateWatching();
         };
         Dictionaries.PropertyChanged += (_, e) =>
         {
@@ -168,6 +188,19 @@ public sealed class MainViewModel : ViewModelBase
         Chameleon.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ChameleonViewModel.Battery)) RaiseHeaderBatteryChanged();
+            if (e.PropertyName == nameof(ChameleonViewModel.HasActivity)) UpdateWatching();
+        };
+        Slots.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SlotsViewModel.HasActivity)) UpdateWatching();
+        };
+        _connect.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ConnectViewModel.IsSharing) or nameof(ConnectViewModel.AutoConnectSelected))
+            {
+                UpdateWatching();
+                this.RaisePropertyChanged(nameof(ConnectionLostMessage));
+            }
         };
         _device.StateChanged += OnStateChanged;
         UpdateWatching();
@@ -281,17 +314,44 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Looks for devices only while the Connect page, which lists them, is shown and nothing is
-    /// connected. Scanning on other pages wasted battery and, on Android, filled the heap with
-    /// Java objects for every nearby device's advertisement: each garbage collection then had to
-    /// check them with the Java side and froze the app for 100-200 ms every few seconds.
-    /// </summary>
+    public string? ConnectionLostMessage => !_connectionLost ? null
+        : AutoConnectDevices.Contains(_device.Candidate) && !_connect.AutoConnectSuppressed
+            ? Strings.Main_ConnectionLostAuto
+            : Strings.Main_ConnectionLostManual;
+
     private void UpdateWatching()
     {
-        // A firmware install looks for the bootloader itself: a Connect page scan running beside
-        // it would cut its BLE scan short, so watching resumes only once the install is over.
-        if (ReferenceEquals(_currentPage, _connect) && _device.State != ConnectionState.Connected && !Firmware.IsInstalling)
+        if (_device.State == ConnectionState.Connected)
+        {
+            _reconnectWaitTimer.Stop();
+            _connect.StopWatching();
+            return;
+        }
+
+        if (Firmware.IsInstalling || _connect.IsSharing || Cards.HasActivity || Cards.IsWriting
+            || Cards.IsDumpRunning || Cards.ContinuousScan.IsRunning || Slots.HasActivity
+            || Slots.IsApplying || Chameleon.HasActivity || Tools.HasActivity || Tools.IsConsoleRunning
+            || Tools.ClassicEnrollmentWriter.IsWriting || Tools.ClassicEnrollmentWriter.WriteRecovery.IsDumpRunning)
+        {
+            _connect.StopWatching();
+            _reconnectWaitTimer.Start();
+            return;
+        }
+
+        _reconnectWaitTimer.Stop();
+        if (_device.State == ConnectionState.Connecting)
+        {
+            _connect.PauseWatchingForConnection();
+            return;
+        }
+
+        var target = _device.Candidate;
+        if (target is not null && !_connect.AutoConnectSuppressed
+            && (AutoConnectDevices.Contains(target) || ReferenceEquals(_currentPage, _connect)))
+            _connect.StartWatching(target);
+        else if (ReferenceEquals(_currentPage, _connect))
+            _connect.StartWatching();
+        else if (target is null && !_connect.AutoConnectSuppressed && AutoConnectDevices.HasConfiguredDevices)
             _connect.StartWatching();
         else
             _connect.StopWatching();
@@ -693,6 +753,9 @@ public sealed class MainViewModel : ViewModelBase
     private async Task DisconnectAsync()
     {
         _connect.SuppressAutoConnect();
+        Interlocked.Increment(ref _connectionNoticeVersion);
+        _connectionLost = false;
+        this.RaisePropertyChanged(nameof(ConnectionLostMessage));
         try { await Slots.FlushPendingAsync(); }
         catch (Exception ex)
         {
@@ -762,9 +825,13 @@ public sealed class MainViewModel : ViewModelBase
     {
         try
         {
+            if (state != _device.State) return;
             IsConnected = state == ConnectionState.Connected;
             if (state == ConnectionState.Connected)
             {
+                Interlocked.Increment(ref _connectionNoticeVersion);
+                _connectionLost = false;
+                this.RaisePropertyChanged(nameof(ConnectionLostMessage));
                 UpdateWatching();
                 SetNavPages(_connectedPages);
                 UpdateDeviceSummary();

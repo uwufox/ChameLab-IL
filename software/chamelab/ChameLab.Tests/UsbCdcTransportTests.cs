@@ -85,6 +85,60 @@ public class UsbCdcTransportTests
     }
 
     [Fact]
+    public async Task UnplugUnblocksCommandEvenWhenTransportWriteDoesNotReturn()
+    {
+        var transport = new BlockingWriteTransport();
+        await using var protocol = new ChameleonConnection(transport);
+        await protocol.OpenAsync();
+        var command = protocol.SendAsync(Command.GetAppVersion);
+        await transport.WriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        transport.Unplug();
+        try
+        {
+            Assert.Same(command, await Task.WhenAny(command, Task.Delay(TimeSpan.FromSeconds(2))));
+            await Assert.ThrowsAsync<ChameleonDisconnectedException>(() => command);
+        }
+        finally { transport.FinishWrite(); }
+    }
+
+    [Fact]
+    public async Task CommandTimeoutDoesNotWaitForStuckTransportWrite()
+    {
+        var transport = new BlockingWriteTransport();
+        await using var protocol = new ChameleonConnection(transport);
+        await protocol.OpenAsync();
+        var command = protocol.SendAsync(Command.GetAppVersion, timeoutMs: 100);
+        try
+        {
+            Assert.Same(command, await Task.WhenAny(command, Task.Delay(TimeSpan.FromSeconds(2))));
+            await Assert.ThrowsAsync<TimeoutException>(() => command);
+        }
+        finally { transport.FinishWrite(); }
+    }
+
+    [Fact]
+    public async Task DisconnectUnblocksCommandBeforeSlowTransportDisposal()
+    {
+        var transport = new BlockingWriteTransport { HoldDispose = true };
+        var protocol = new ChameleonConnection(transport);
+        await protocol.OpenAsync();
+        var command = protocol.SendAsync(Command.GetAppVersion);
+        await transport.WriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var disposal = protocol.DisposeAsync().AsTask();
+        try
+        {
+            Assert.Same(command, await Task.WhenAny(command, Task.Delay(TimeSpan.FromSeconds(2))));
+            await Assert.ThrowsAsync<ChameleonDisconnectedException>(() => command);
+        }
+        finally
+        {
+            transport.FinishWrite();
+            transport.FinishDispose();
+            await disposal;
+        }
+    }
+
+    [Fact]
     public async Task FailedWritesThrowAndDisposeReleasesTheConnectionOnce()
     {
         var host = new Host();
@@ -184,6 +238,37 @@ public class UsbCdcTransportTests
         Assert.NotNull(channel);
         Assert.Equal(1, host.Opens);
         Assert.Equal((0x83 - 1) / 2 - 1, channel.MaxDataSize);
+    }
+
+    private sealed class BlockingWriteTransport : ITransport
+    {
+        private readonly TaskCompletionSource _write = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _dispose = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool HoldDispose { get; init; }
+        public TaskCompletionSource WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TransportKind Kind => TransportKind.Serial;
+        public string DisplayName => "Blocking test transport";
+        public bool IsConnected => !_read.Task.IsCompleted;
+        public Task ConnectAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public Task WriteAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
+        {
+            WriteStarted.TrySetResult();
+            return _write.Task;
+        }
+        public async Task<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await _read.Task.WaitAsync(ct);
+            throw new IOException("Unplugged");
+        }
+        public void Unplug() => _read.TrySetResult();
+        public void FinishWrite() => _write.TrySetResult();
+        public void FinishDispose() => _dispose.TrySetResult();
+        public async ValueTask DisposeAsync()
+        {
+            _read.TrySetResult();
+            if (HoldDispose) await _dispose.Task;
+        }
     }
 
     private sealed class Host : IUsbCdcHost

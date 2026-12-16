@@ -1996,9 +1996,9 @@
     <value>Cada clave debe tener 6 bytes.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Demostración privada</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Oculta datos seleccionados en listas, detalles de ranura, editores de tarjetas y Classic Enrollment. Selecciona los asteriscos para mostrar un campo. Otras pantallas pueden mostrar datos reales. Ocultar volcados también oculta los UID de tarjetas.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID en estas vistas</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nombres de ranuras</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Selecciona los asteriscos para mostrar un campo. El enmascaramiento no afecta a copias ni exportaciones; otras pantallas pueden mostrar datos.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID, volcados y claves</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nombres de ranuras, tarjetas, carpetas y diccionarios</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Ocultar UID de ranuras</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Ocultar nombres de tarjetas guardadas</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Ocultar UID de tarjetas guardadas</value></data>
@@ -5554,4 +5554,6 @@ B - importado</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Bloquear config (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Conexión perdida. El dispositivo se reconectará automáticamente cuando esté disponible. Reinicia manualmente las operaciones interrumpidas.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Conexión perdida. Conecta el dispositivo manualmente y reinicia las operaciones interrumpidas.</value></data>
 </root>

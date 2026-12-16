@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:ChameLab.Localization"
              xmlns:vm="using:ChameLab.ViewModels"
+             xmlns:svc="using:ChameLab.Services"
              xmlns:b="using:ChameLab.Behaviors"
              xmlns:c="using:ChameLab.Controls"
              xmlns:m="using:ChameLab.Models"
@@ -695,9 +696,11 @@
                 <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
                     <TextBlock Text="{Binding PositionLabel}" Classes="mono" />
-                    <TextBlock Grid.Column="1" Text="{Binding KeyHex}" Classes="mono"
-                               Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}"
-                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <c:PrivacyShield Grid.Column="1" Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+                      <TextBlock Text="{Binding KeyHex}" Classes="mono"
+                                 Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}"
+                                 FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </c:PrivacyShield>
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -756,16 +759,28 @@
       <Border Classes="card">
         <StackPanel Spacing="12">
           <TextBlock Text="{x:Static loc:Strings.Cards_CardName}" Classes="overline" />
-          <c:PrivacyShield Hide="{Binding Privacy.HideCardNames}" RevealScope="{Binding ClassicEnrollmentResultCard}">
+          <c:PrivacyShield RevealScope="{Binding ClassicEnrollmentResultCard}">
+            <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+              <Binding Path="ClassicEnrollmentResultName" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+            </MultiBinding></c:PrivacyShield.Hide>
             <TextBox Text="{Binding ClassicEnrollmentResultName}" MaxLength="80" />
           </c:PrivacyShield>
           <ItemsControl ItemsSource="{Binding ClassicEnrollmentConfirmedEntries}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="m:ClassicEnrollmentKeyEntry">
-                <TextBlock Classes="mono" Text="{Binding KeyHex}" />
+                <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+                  <TextBlock Classes="mono" Text="{Binding KeyHex}" />
+                </c:PrivacyShield>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <StackPanel Spacing="8" IsVisible="{Binding ClassicEnrollmentSlotSaveError, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="danger" Text="{Binding ClassicEnrollmentSlotSaveError}" TextWrapping="Wrap" />
+            <Button Command="{Binding RetryClassicEnrollmentSlotSaveCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <TextBlock Text="{x:Static loc:Strings.Tools_ClassicEnrollmentRetrySlotSave}" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+          </StackPanel>
           <StackPanel Spacing="8">
             <Button IsVisible="{Binding CanSaveClassicEnrollmentCardAsNew}"
                     Command="{Binding SaveClassicEnrollmentCardAsNewCommand}"
@@ -806,7 +821,10 @@
                 <c:PrivacyTextBlock Classes="caption" Value="{Binding ClassicEnrollmentWriteSelectedSlotLabel}"
                                     HideValue="{Binding Privacy.HideSlotNames}" HideUid="{Binding Privacy.HideSlotUidsEffective}" />
                 <TextBlock Text="{x:Static loc:Strings.Cards_Name}" Classes="overline" />
-                <c:PrivacyShield Hide="{Binding Privacy.HideSlotNames}" RevealScope="{Binding SelectedClassicEnrollmentWriteSlot}">
+                <c:PrivacyShield RevealScope="{Binding SelectedClassicEnrollmentWriteSlot}">
+                  <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+                    <Binding Path="ClassicEnrollmentWriteSlotName" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+                  </MultiBinding></c:PrivacyShield.Hide>
                   <TextBox Text="{Binding ClassicEnrollmentWriteSlotName}" MaxLength="80"
                            IsEnabled="{Binding !IsBusy}" />
                 </c:PrivacyShield>
@@ -827,7 +845,10 @@
             <StackPanel Spacing="10">
               <TextBlock Text="{x:Static loc:Strings.Dictionaries_NewDictionary}" FontWeight="SemiBold" />
               <TextBlock Text="{x:Static loc:Strings.Cards_Name}" Classes="overline" />
-              <c:PrivacyShield Hide="{Binding Privacy.HideDictionaryNames}">
+              <c:PrivacyShield>
+                <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+                  <Binding Path="ClassicEnrollmentDictionaryName" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+                </MultiBinding></c:PrivacyShield.Hide>
                 <TextBox Text="{Binding ClassicEnrollmentDictionaryName}" MaxLength="80"
                          IsEnabled="{Binding !IsBusy}" />
               </c:PrivacyShield>
@@ -1004,16 +1025,20 @@
                 <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                       IsVisible="{Binding T55xxFoundKey, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <TextBlock Text="{x:Static loc:Strings.Tools_T55xxFound}" Classes="caption" VerticalAlignment="Center" />
-                  <c:CopyableTextBlock Grid.Column="1" Text="{Binding T55xxFoundKey}" FontFamily="{x:Static c:AppFonts.Mono}"
-                                       FontWeight="SemiBold" TextWrapping="Wrap"
-                                       Classes.danger="{Binding T55xxNoMatch}" Classes.success="{Binding !T55xxNoMatch}" />
+                  <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding T55xxFoundKey}">
+                    <c:CopyableTextBlock Text="{Binding T55xxFoundKey}" FontFamily="{x:Static c:AppFonts.Mono}"
+                                         FontWeight="SemiBold" TextWrapping="Wrap"
+                                         Classes.danger="{Binding T55xxNoMatch}" Classes.success="{Binding !T55xxNoMatch}" />
+                  </c:PrivacyShield>
                 </Grid>
                 <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                       IsVisible="{Binding T55xxSetKey, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <TextBlock Text="{x:Static loc:Strings.Tools_T55xxNew}" Classes="caption" VerticalAlignment="Center" />
-                  <c:CopyableTextBlock Grid.Column="1" Text="{Binding T55xxSetKey}" FontFamily="{x:Static c:AppFonts.Mono}"
-                                       FontWeight="SemiBold" TextWrapping="Wrap"
-                                       Classes.danger="{Binding T55xxNoMatch}" Classes.success="{Binding !T55xxNoMatch}" />
+                  <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding T55xxSetKey}">
+                    <c:CopyableTextBlock Text="{Binding T55xxSetKey}" FontFamily="{x:Static c:AppFonts.Mono}"
+                                         FontWeight="SemiBold" TextWrapping="Wrap"
+                                         Classes.danger="{Binding T55xxNoMatch}" Classes.success="{Binding !T55xxNoMatch}" />
+                  </c:PrivacyShield>
                 </Grid>
                 <c:CopyableTextBlock Text="{Binding T55xxResult}" TextWrapping="Wrap" Margin="0,2,0,0"
                                      IsVisible="{Binding T55xxResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -1037,8 +1062,10 @@
                 <c:FormColumns ColumnSpacing="14" RowSpacing="10" LabelSpacing="6">
                   <TextBlock Classes="caption" VerticalAlignment="Center"
                              Text="{x:Static loc:Strings.Tools_Gen4CurrentPassword}" />
-                  <c:HexBox Text="{Binding Gen4Password}" ByteLengths="4" FixedLength="True"
-                            AutomationProperties.Name="{x:Static loc:Strings.Tools_Gen4CurrentPassword}" />
+                  <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Gen4Config}">
+                    <c:HexBox Text="{Binding Gen4Password}" ByteLengths="4" FixedLength="True"
+                              AutomationProperties.Name="{x:Static loc:Strings.Tools_Gen4CurrentPassword}" />
+                  </c:PrivacyShield>
                   <Panel />
                   <TextBlock Classes="caption danger" Margin="0,-6,0,0" TextWrapping="Wrap" c:FormColumns.Free="True"
                              Text="{Binding Gen4PasswordError}"
@@ -1115,8 +1142,10 @@
 
                   <TextBlock Classes="caption" VerticalAlignment="Center"
                              Text="{x:Static loc:Strings.Tools_Gen4NewPassword}" />
-                  <c:HexBox Text="{Binding Gen4NewPassword}" ByteLengths="4" FixedLength="True"
-                            AutomationProperties.Name="{x:Static loc:Strings.Tools_Gen4NewPassword}" />
+                  <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Gen4Config}">
+                    <c:HexBox Text="{Binding Gen4NewPassword}" ByteLengths="4" FixedLength="True"
+                              AutomationProperties.Name="{x:Static loc:Strings.Tools_Gen4NewPassword}" />
+                  </c:PrivacyShield>
                   <Panel />
                   <StackPanel Spacing="2" Margin="0,-6,0,0" c:FormColumns.Free="True">
                     <TextBlock Classes="caption hint" TextWrapping="Wrap"
@@ -1333,10 +1362,12 @@
                 <c:FormColumns ColumnSpacing="14" RowSpacing="10" LabelSpacing="6">
                   <TextBlock Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap"
                              Text="{x:Static loc:Strings.Tools_Pcf7931Password}" />
-                  <c:HexBox Text="{Binding Pcf7931Password}" ByteLengths="7" FixedLength="True"
-                            HorizontalAlignment="Left" TextWrapping="Wrap"
-                            PlaceholderText="{x:Static loc:Strings.Cards_Optional2}"
-                            AutomationProperties.Name="{x:Static loc:Strings.Tools_Pcf7931Password}" />
+                  <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Pcf7931SingleBlockBuffer}">
+                    <c:HexBox Text="{Binding Pcf7931Password}" ByteLengths="7" FixedLength="True"
+                              HorizontalAlignment="Left" TextWrapping="Wrap"
+                              PlaceholderText="{x:Static loc:Strings.Cards_Optional2}"
+                              AutomationProperties.Name="{x:Static loc:Strings.Tools_Pcf7931Password}" />
+                  </c:PrivacyShield>
                   <Panel />
                   <StackPanel Spacing="2" Margin="0,-6,0,0" c:FormColumns.Free="True">
                     <TextBlock Classes="caption hint" TextWrapping="Wrap"
@@ -1401,9 +1432,11 @@
 
                 <TextBlock Classes="caption hint" TextWrapping="Wrap" Text="{x:Static loc:Strings.Tools_Pcf7931PasswordLabel}"
                            IsVisible="{Binding Pcf7931HasBlock0}" />
-                <c:CopyableTextBlock TextWrapping="Wrap" Text="{Binding Pcf7931PasswordValue}"
-                                     Classes.mono="{Binding Pcf7931PasswordIsHex}"
-                                     IsVisible="{Binding Pcf7931HasBlock0}" />
+                <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Pcf7931SingleBlockBuffer}"
+                                 IsVisible="{Binding Pcf7931HasBlock0}">
+                  <c:CopyableTextBlock TextWrapping="Wrap" Text="{Binding Pcf7931PasswordValue}"
+                                       Classes.mono="{Binding Pcf7931PasswordIsHex}" />
+                </c:PrivacyShield>
 
                 <TextBlock Classes="caption hint" TextWrapping="Wrap" Text="{x:Static loc:Strings.Tools_Pcf7931ProtectedLabel}"
                            IsVisible="{Binding Pcf7931HasBlock0}" />
@@ -1637,7 +1670,8 @@
                 <TextBlock Grid.Row="0" Classes="caption" Text="{x:Static loc:Strings.Tools_Frames}" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding HfCountsText}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="1" Classes="caption" Text="{x:Static loc:Strings.Common_Card}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding HfCardText}" TextWrapping="Wrap" />
+                <c:PrivacyTextBlock Grid.Row="1" Grid.Column="1" Value="{Binding HfCardText}"
+                                    HideUid="{Binding Privacy.HideSensitiveData}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="2" Classes="caption" Text="{x:Static loc:Strings.Tools_Session}" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding HfSessionText}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="3" Classes="caption" Text="AIDs" IsVisible="{Binding HfHasAids}" />
@@ -1677,20 +1711,25 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:HfAuthGroupViewModel">
                     <StackPanel Spacing="8">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                      <ScrollViewer Margin="20,0,0,0" HorizontalScrollBarVisibility="Auto"
-                                    VerticalScrollBarVisibility="Disabled">
-                        <c:CopyableTextBlock Classes="mono" FontSize="12" Text="{Binding Exchanges}" TextWrapping="NoWrap" />
-                      </ScrollViewer>
+                      <c:PrivacyTextBlock Value="{Binding Title}" HideUid="{Binding Privacy.HideSensitiveData}"
+                                          FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding}">
+                        <ScrollViewer Margin="20,0,0,0" HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled">
+                          <c:CopyableTextBlock Classes="mono" FontSize="12" Text="{Binding Exchanges}" TextWrapping="NoWrap" />
+                        </ScrollViewer>
+                      </c:PrivacyShield>
                       <TextBlock Classes="caption" Text="{Binding Hint}" TextWrapping="Wrap"
                                  IsVisible="{Binding !CanRecover}" />
                       <!-- The key once found. -->
                       <StackPanel Orientation="Horizontal" Spacing="10"
                                   IsVisible="{Binding Key, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <Border Classes="keybadge" VerticalAlignment="Center">
-                          <c:CopyableTextBlock Classes="mono" FontSize="15" FontWeight="SemiBold" Text="{Binding Key}"
-                                               VerticalAlignment="Center" />
-                        </Border>
+                        <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding}" RevealScope2="{Binding Key}">
+                          <Border Classes="keybadge" VerticalAlignment="Center">
+                            <c:CopyableTextBlock Classes="mono" FontSize="15" FontWeight="SemiBold" Text="{Binding Key}"
+                                                 VerticalAlignment="Center" />
+                          </Border>
+                        </c:PrivacyShield>
                         <TextBlock Classes="caption" VerticalAlignment="Center"
                                    Text="{Binding Method, StringFormat={x:Static loc:Strings.Tools_ViaMethod}}" />
                         <Button Classes="icon" VerticalAlignment="Center" b:CopyToClipboard.Text="{Binding Key}">
@@ -1734,6 +1773,7 @@
                        SelectedItem="{Binding HfSelectedFrame, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="m:HfAnnotatedFrame">
+                    <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
                     <Border Classes="frame" Classes.reader="{Binding Frame.IsReader}" Classes.card="{Binding !Frame.IsReader}">
                       <Panel Classes.dim="{Binding IsEncrypted}">
                         <!-- Wide: number, direction, time, delta, bytes and comment in aligned columns. -->
@@ -1771,6 +1811,7 @@
                         </Grid>
                       </Panel>
                     </Border>
+                    </c:PrivacyShield>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
@@ -1869,10 +1910,12 @@
             </Grid>
 
             <Border Grid.Row="1" Classes="inset" Padding="0">
-              <ScrollViewer Name="ConsoleScroller">
-                <c:TouchSelectableText Name="ConsoleOutput" Padding="18,10,18,18"
-                                       FontFamily="{x:Static c:AppFonts.Mono}" FontSize="12" />
-              </ScrollViewer>
+              <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Tool}" RevealScope2="{Binding ConsoleText}">
+                <ScrollViewer Name="ConsoleScroller">
+                  <c:TouchSelectableText Name="ConsoleOutput" Padding="18,10,18,18"
+                                         FontFamily="{x:Static c:AppFonts.Mono}" FontSize="12" />
+                </ScrollViewer>
+              </c:PrivacyShield>
             </Border>
 
             <!-- What may come next in the line, a badge per word (Tab takes it); else what the command does. -->
@@ -1895,15 +1938,17 @@
 
             <!-- Short of room, Clear and then Run / Cancel drop their labels before the line gets narrow. -->
             <c:SideDock Grid.Row="3">
-              <TextBox Name="ConsoleInput" Classes="consoleline" Text="{Binding ConsoleInput}" FontFamily="{x:Static c:AppFonts.Mono}"
-                       FontSize="14" MinWidth="160" VerticalAlignment="Center"
-                       PlaceholderText="{x:Static vm:ToolsViewModel.ConsolePlaceholder}"
-                       TextInputOptions.AutoCapitalization="False" TextInputOptions.ReturnKeyType="Go">
-                <TextBox.InnerLeftContent>
-                  <TextBlock Text="&gt;" FontFamily="{x:Static c:AppFonts.Mono}" FontWeight="SemiBold"
-                             Foreground="{DynamicResource BrandBlueBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                </TextBox.InnerLeftContent>
-              </TextBox>
+              <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Tool}">
+                <TextBox Name="ConsoleInput" Classes="consoleline" Text="{Binding ConsoleInput}" FontFamily="{x:Static c:AppFonts.Mono}"
+                         FontSize="14" MinWidth="160" VerticalAlignment="Center"
+                         PlaceholderText="{x:Static vm:ToolsViewModel.ConsolePlaceholder}"
+                         TextInputOptions.AutoCapitalization="False" TextInputOptions.ReturnKeyType="Go">
+                  <TextBox.InnerLeftContent>
+                    <TextBlock Text="&gt;" FontFamily="{x:Static c:AppFonts.Mono}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrandBlueBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  </TextBox.InnerLeftContent>
+                </TextBox>
+              </c:PrivacyShield>
               <c:ActionRow>
                 <Button Classes="accent" Command="{Binding RunConsoleCommand}" IsVisible="{Binding !IsConsoleRunning}"
                         c:ActionRow.Priority="2" ToolTip.Tip="{x:Static vm:ToolsViewModel.ConsoleRunTip}">
@@ -2135,9 +2180,11 @@
                                   <TextBlock Text="{Binding Protocol}" FontWeight="SemiBold" FontSize="18"
                                              Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineAccent}" />
                                 </c:Marquee>
-                                <c:Marquee b:CopyToClipboard.Text="{Binding Detail}">
-                                  <TextBlock Classes="mono" FontSize="12" Text="{Binding Detail}" />
-                                </c:Marquee>
+                                <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+                                  <c:Marquee b:CopyToClipboard.Text="{Binding Detail}">
+                                    <TextBlock Classes="mono" FontSize="12" Text="{Binding Detail}" />
+                                  </c:Marquee>
+                                </c:PrivacyShield>
                                 <WrapPanel ItemSpacing="8" LineSpacing="4">
                                   <Button Classes="lfsmall" Content="{x:Static loc:Strings.Tools_LabLocate}" Command="{Binding LocateCommand}" />
                                   <Button Classes="lfsmall" Content="{x:Static loc:Strings.Tools_LabSaveCard}" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}" />
@@ -2155,12 +2202,14 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:LfProbeResultItem">
-                              <Button Classes="lfprobe" Classes.selected="{Binding IsSelected}" Command="{Binding ApplyCommand}">
-                                <StackPanel Spacing="4">
-                                  <c:Marquee><TextBlock Text="{Binding Title}" FontWeight="SemiBold" /></c:Marquee>
-                                  <c:Marquee><TextBlock Classes="caption" Text="{Binding Detail}" /></c:Marquee>
-                                </StackPanel>
-                              </Button>
+                              <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}">
+                                <Button Classes="lfprobe" Classes.selected="{Binding IsSelected}" Command="{Binding ApplyCommand}">
+                                  <StackPanel Spacing="4">
+                                    <c:Marquee><TextBlock Text="{Binding Title}" FontWeight="SemiBold" /></c:Marquee>
+                                    <c:Marquee><TextBlock Classes="caption" Text="{Binding Detail}" /></c:Marquee>
+                                  </StackPanel>
+                                </Button>
+                              </c:PrivacyShield>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -2178,7 +2227,9 @@
                     <ScrollViewer Classes="lfscroll" Name="LfBitsScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                       <StackPanel Spacing="12" Margin="0,0,4,0" IsVisible="{Binding HasBits}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                          <c:TouchSelectableText Name="LfBitsText" EnableCaretNavigation="True" Classes="mono" FontSize="12" Text="{Binding Bits}" TextWrapping="Wrap" />
+                          <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding LabBitsBuffer}">
+                            <c:TouchSelectableText Name="LfBitsText" EnableCaretNavigation="True" Classes="mono" FontSize="12" Text="{Binding Bits}" TextWrapping="Wrap" />
+                          </c:PrivacyShield>
                           <Button Grid.Column="1" Classes="icon lfsmall" VerticalAlignment="Top" b:CopyToClipboard.Text="{Binding BitsPlain}">
                             <PathIcon Data="{StaticResource Icon.copy}" />
                           </Button>
@@ -2189,9 +2240,13 @@
                             <PathIcon Data="{StaticResource Icon.copy}" />
                           </Button>
                         </Grid>
-                        <c:HexEditor Name="LfBitsHex" Buffer="{Binding LabBitsBuffer}" ShowGroupHeaders="False" />
+                        <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding LabBitsBuffer}">
+                          <c:HexEditor Name="LfBitsHex" Buffer="{Binding LabBitsBuffer}" ShowGroupHeaders="False" />
+                        </c:PrivacyShield>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                          <c:TouchSelectableText Classes="mono" FontSize="12" Text="{Binding LabConsensusText}" TextWrapping="Wrap" />
+                          <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding LabBitsBuffer}">
+                            <c:TouchSelectableText Classes="mono" FontSize="12" Text="{Binding LabConsensusText}" TextWrapping="Wrap" />
+                          </c:PrivacyShield>
                           <Button Grid.Column="1" Classes="icon lfsmall" VerticalAlignment="Top" b:CopyToClipboard.Text="{Binding LabConsensusText}"
                                   IsVisible="{Binding LabConsensusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                             <PathIcon Data="{StaticResource Icon.copy}" />
@@ -2205,7 +2260,9 @@
                   <Grid RowDefinitions="Auto,*" RowSpacing="12" Margin="0,12,0,0">
                     <TextBlock Classes="caption hint" TextWrapping="Wrap" Text="{x:Static loc:Strings.Tools_OneBytePerCarrierCycleSelect}" />
                     <ScrollViewer Classes="lfscroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                      <c:HexEditor Name="LfSamplesHex" Margin="0,0,4,0" Buffer="{Binding SamplesBuffer}" ShowGroupHeaders="False" />
+                      <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding SamplesBuffer}">
+                        <c:HexEditor Name="LfSamplesHex" Margin="0,0,4,0" Buffer="{Binding SamplesBuffer}" ShowGroupHeaders="False" />
+                      </c:PrivacyShield>
                     </ScrollViewer>
                   </Grid>
                 </TabItem>
@@ -2245,12 +2302,20 @@
                       <DataTemplate x:DataType="vm:PluginInputValue">
                         <StackPanel Spacing="6">
                           <TextBlock Text="{Binding Label}" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !IsBoolean}" />
-                          <TextBox Text="{Binding TextValue}" IsVisible="{Binding IsText}" AutomationProperties.Name="{Binding Label}" />
-                          <c:ChoiceSelector Options="{Binding Choices}" SelectedValue="{Binding ChoiceValue}" Presentation="{Binding Presentation}" IsVisible="{Binding IsChoice}" AutomationProperties.Name="{Binding Label}" />
-                          <c:HexBox Text="{Binding HexValue}" ByteLengths="{Binding ByteLengths}" FixedLength="True" IsVisible="{Binding IsHexBox}" AutomationProperties.Name="{Binding Label}" />
-                          <ScrollViewer MaxHeight="320" IsVisible="{Binding IsHexDump}" HorizontalScrollBarVisibility="Disabled">
-                            <c:HexEditor Buffer="{Binding Dump}" ShowGroupHeaders="False" MinHeight="100" AutomationProperties.Name="{Binding Label}" />
-                          </ScrollViewer>
+                          <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}" IsVisible="{Binding IsText}">
+                            <TextBox Text="{Binding TextValue}" AutomationProperties.Name="{Binding Label}" />
+                          </c:PrivacyShield>
+                          <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}" IsVisible="{Binding IsChoice}">
+                            <c:ChoiceSelector Options="{Binding Choices}" SelectedValue="{Binding ChoiceValue}" Presentation="{Binding Presentation}" AutomationProperties.Name="{Binding Label}" />
+                          </c:PrivacyShield>
+                          <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}" IsVisible="{Binding IsHexBox}">
+                            <c:HexBox Text="{Binding HexValue}" ByteLengths="{Binding ByteLengths}" FixedLength="True" AutomationProperties.Name="{Binding Label}" />
+                          </c:PrivacyShield>
+                          <c:PrivacyShield Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding}" IsVisible="{Binding IsHexDump}">
+                            <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                              <c:HexEditor Buffer="{Binding Dump}" ShowGroupHeaders="False" MinHeight="100" AutomationProperties.Name="{Binding Label}" />
+                            </ScrollViewer>
+                          </c:PrivacyShield>
                           <CheckBox IsChecked="{Binding BooleanValue}" IsVisible="{Binding IsBoolean}">
                             <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                           </CheckBox>
@@ -2306,10 +2371,12 @@
                   </Button>
                 </StackPanel>
               </Grid>
-              <TextBox Text="{Binding PluginOutput}" IsReadOnly="True" AcceptsReturn="True"
-                       FontFamily="{x:Static c:AppFonts.Mono}" FontSize="12" TextWrapping="{Binding PluginOutputWrapping}"
-                       MinHeight="96" MaxHeight="420" BorderThickness="0" Padding="0" Background="Transparent"
-                       AutomationProperties.Name="{x:Static loc:Strings.Tools_PluginOutput}" />
+              <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding SelectedPlugin}" RevealScope2="{Binding PluginOutput}">
+                <TextBox Text="{Binding PluginOutput}" IsReadOnly="True" AcceptsReturn="True"
+                         FontFamily="{x:Static c:AppFonts.Mono}" FontSize="12" TextWrapping="{Binding PluginOutputWrapping}"
+                         MinHeight="96" MaxHeight="420" BorderThickness="0" Padding="0" Background="Transparent"
+                         AutomationProperties.Name="{x:Static loc:Strings.Tools_PluginOutput}" />
+              </c:PrivacyShield>
             </StackPanel>
           </Border>
           <Expander Classes="card" Header="{x:Static loc:Strings.Tools_ToolDetails}" IsExpanded="{Binding PluginDetailsExpanded}" IsEnabled="{Binding !IsPluginRunning}">

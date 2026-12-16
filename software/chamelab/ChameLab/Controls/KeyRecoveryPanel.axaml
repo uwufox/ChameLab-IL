@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:ChameLab.Localization"
              xmlns:vm="using:ChameLab.ViewModels"
+             xmlns:svc="using:ChameLab.Services"
              xmlns:b="using:ChameLab.Behaviors"
              xmlns:c="using:ChameLab.Controls"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
@@ -34,8 +35,8 @@
     </Style>
   </UserControl.Styles>
   <StackPanel Spacing="8">
-    <TextBlock Classes="caption" Text="{Binding RecoveryIdentity}" TextWrapping="Wrap"
-               IsVisible="{Binding RecoveryIdentity, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <c:PrivacyTextBlock Classes="caption" Value="{Binding RecoveryIdentity}" HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" TextWrapping="Wrap"
+                        IsVisible="{Binding RecoveryIdentity, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <Grid Classes="memorytoolbar" Height="48" IsVisible="{Binding ShowRecoveryTools}"
           SizeChanged="OnMemoryToolbarSizeChanged">
       <!-- The host's extra controls (the Ultralight password) take the room right of the buttons. -->
@@ -189,19 +190,22 @@
           <TextBlock Classes="caption progresshint" Text="{Binding DumpProgressText}"
                      TextWrapping="NoWrap" MaxLines="1" LineHeight="18" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                      ToolTip.Tip="{Binding DumpProgressText}" />
-          <TextBlock Grid.Row="1" Classes="progressdetail" Text="{Binding DumpProgressDetail}"
-                     TextWrapping="NoWrap" MaxLines="1" LineHeight="18" TextTrimming="CharacterEllipsis"
-                     ToolTip.Tip="{Binding DumpProgressDetail}"
-                     IsVisible="{Binding DumpProgressDetail, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" />
+          <c:PrivacyShield Grid.Row="1" Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding DumpProgressDetail}"
+                           IsVisible="{Binding DumpProgressDetail, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="progressdetail" Text="{Binding DumpProgressDetail}"
+                       TextWrapping="NoWrap" MaxLines="1" LineHeight="18" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding DumpProgressDetail}" VerticalAlignment="Center" />
+          </c:PrivacyShield>
           <TextBlock Grid.Row="1" Classes="progressdetail" Text="{Binding Mfkey32CaptureText}"
                      TextWrapping="NoWrap" MaxLines="1" LineHeight="18" TextTrimming="CharacterEllipsis"
                      ToolTip.Tip="{Binding Mfkey32CaptureText}"
                      IsVisible="{Binding ShowMfkey32CaptureCount}" VerticalAlignment="Center" />
-          <TextBlock Grid.Row="1" Classes="progressdetail success" Text="{Binding Mfkey32FoundKey}"
-                     ToolTip.Tip="{Binding Mfkey32FoundKey}" TextTrimming="CharacterEllipsis"
-                     TextWrapping="NoWrap" MaxLines="1" LineHeight="18"
-                     IsVisible="{Binding ShowMfkey32FoundKey}"
-                     VerticalAlignment="Center" />
+          <c:PrivacyShield Grid.Row="1" Hide="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" RevealScope="{Binding Mfkey32FoundKey}"
+                           IsVisible="{Binding ShowMfkey32FoundKey}">
+            <TextBlock Classes="progressdetail success" Text="{Binding Mfkey32FoundKey}"
+                       ToolTip.Tip="{Binding Mfkey32FoundKey}" TextTrimming="CharacterEllipsis"
+                       TextWrapping="NoWrap" MaxLines="1" LineHeight="18" VerticalAlignment="Center" />
+          </c:PrivacyShield>
         </Grid>
           <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Height="4" MinHeight="4" HorizontalAlignment="Stretch"
                        Minimum="0" Maximum="{Binding DumpKeyTotal}" Value="{Binding DumpKeyTried}"
@@ -210,9 +214,9 @@
                        ToolTip.Tip="{Binding DumpKeyProgressTip}" />
       </Grid>
     </Grid>
-    <TextBlock Classes="caption" Text="{Binding DumpNotice}" VerticalAlignment="Center"
-                 TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                 IsVisible="{Binding ShowDumpNotice}" />
+    <c:PrivacyTextBlock Classes="caption" Value="{Binding DumpNotice}" HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideSensitiveData}" VerticalAlignment="Center"
+                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                        IsVisible="{Binding ShowDumpNotice}" />
 
     <!-- MIFARE Classic: a key grid, one cell per sector (16 per row), each cell two
          stacked squares (key A over key B) colored by the key-search state. The

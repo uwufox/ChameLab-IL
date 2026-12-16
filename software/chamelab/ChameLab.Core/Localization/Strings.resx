@@ -13,9 +13,9 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Privacy_Title" xml:space="preserve"><value>Private demo</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Masks selected data in lists, slot details, card editors and Classic Enrollment. Select stars to reveal a field. Other screens can still show real data. Hiding dumps also enables card UID masking.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Hide UIDs in these views</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Hide slot names</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Select stars to reveal a field. Masking affects the display, not copies or exports; other screens may still show data.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Hide UIDs, dumps and keys</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Hide slot, card, folder and dictionary names</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Hide slot UIDs</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Hide saved card names</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Hide saved card UIDs</value></data>
@@ -1365,6 +1365,18 @@
   </data>
   <data name="Tools_ClassicEnrollmentNoKeysError" xml:space="preserve">
     <value>No keys were collected.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotSaveFailed" xml:space="preserve">
+    <value>Could not save slot {0}: {1} The slot may be incomplete or not saved. Connect the same device before retrying; the enrolled card identity must still be in the slot.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotIdentityChanged" xml:space="preserve">
+    <value>The slot no longer contains the enrolled card. No keys were written.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentRetrySlotSave" xml:space="preserve">
+    <value>Retry saving slot</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentSlotSaved" xml:space="preserve">
+    <value>Slot saved.</value>
   </data>
   <data name="Tools_ClassicEnrollmentCombinationCycleRestarted" xml:space="preserve">
     <value>Combination cycle restarted.</value>
@@ -5680,4 +5692,6 @@ B - imported</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Lock config (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Connection lost. The device will reconnect automatically when available. Restart any interrupted operation yourself.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Connection lost. Reconnect the device manually, then restart any interrupted operation.</value></data>
 </root>

@@ -207,6 +207,98 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Empty(await dictionaries.KnownKeys.ForUidAsync(uid));
     }
 
+    [Theory]
+    [InlineData(Command.Mf1WriteEmuBlockData)]
+    [InlineData(Command.SlotDataConfigSave)]
+    public async Task ToolsViewModel_ClassicEnrollmentSlotSaveFailure_PreservesResultAndCanRetry(Command failedCommand)
+    {
+        var store = new MemoryKeyValueStore();
+        var cards = new CardLibrary(store);
+        var dictionaries = new DictionaryLibrary(store);
+        var uid = Convert.FromHexString("DEADBEEF");
+        var matchesIdentity = false;
+        var fail = true;
+        var transport = new CapturingTransport();
+        transport.Response = req => req.Command switch
+        {
+            Command.GetAppVersion => (Status.Success, [2, 4]),
+            Command.GetDeviceModel => (Status.Success, [0]),
+            Command.GetDeviceCapabilities => (Status.Success, Array.Empty<byte>()),
+            Command.Hf14aGetAntiCollData => (Status.Success,
+                matchesIdentity ? [4, 0xDE, 0xAD, 0xBE, 0xEF, 4, 0, 8, 0] : [4, 1, 2, 3, 4, 4, 0, 8, 0]),
+            _ when fail && req.Command == failedCommand => (Status.FlashWriteFail, Array.Empty<byte>()),
+            _ => (Status.Success, Array.Empty<byte>()),
+        };
+        var device = new DeviceService([new FixedScanner(transport)]);
+        await device.ConnectAsync(new TransportCandidate(TransportKind.Tcp, "test-1", "Test Ultra", "127.0.0.1"));
+        var tools = new ToolsViewModel(device, dictionaries, cards) { ClassicEnrollmentUidHex = "DEADBEEF" };
+        var combination = new ClassicEnrollmentCombination([
+            new ClassicEnrollmentKeyEntry(0, MfKeyType.A, Convert.FromHexString("112233445566")),
+        ]);
+        typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentCombinations))!
+            .SetValue(tools, new[] { combination });
+        typeof(ToolsViewModel).GetField("_classicEnrollmentTargetSlot",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(tools, 3);
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.ConfirmClassicEnrollmentOpenedCommand).Execute();
+
+        Assert.True(tools.IsClassicEnrollmentResult);
+        Assert.NotNull(tools.ClassicEnrollmentSlotSaveError);
+        Assert.Equal(uid, tools.ClassicEnrollmentResultCard!.Uid);
+        Assert.Equal("112233445566\n", tools.ClassicEnrollmentConfirmedKeysText());
+        Assert.True(tools.RetryClassicEnrollmentSlotSaveCommand.CanExecute(null));
+
+        await device.DisconnectAsync();
+        Assert.NotNull(tools.ClassicEnrollmentSlotSaveError);
+        Assert.Equal("112233445566\n", tools.ClassicEnrollmentConfirmedKeysText());
+        await device.ConnectAsync(new TransportCandidate(TransportKind.Tcp, "test-1", "Test Ultra", "127.0.0.1"));
+
+        transport.Requests.Clear();
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.RetryClassicEnrollmentSlotSaveCommand).Execute();
+        Assert.Contains(ChameLab.Localization.Strings.Tools_ClassicEnrollmentSlotIdentityChanged,
+            tools.ClassicEnrollmentSlotSaveError);
+        Assert.DoesNotContain(transport.Requests, r => r.Command is Command.Mf1WriteEmuBlockData or Command.SlotDataConfigSave);
+
+        matchesIdentity = true;
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.RetryClassicEnrollmentSlotSaveCommand).Execute();
+        Assert.NotNull(tools.ClassicEnrollmentSlotSaveError);
+        Assert.Equal("112233445566\n", tools.ClassicEnrollmentConfirmedKeysText());
+
+        fail = false;
+        transport.Requests.Clear();
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.RetryClassicEnrollmentSlotSaveCommand).Execute();
+        Assert.Null(tools.ClassicEnrollmentSlotSaveError);
+        Assert.Contains(transport.Requests, r => r.Command == Command.SetActiveSlot && r.Data.SequenceEqual(new byte[] { 2 }));
+        Assert.Contains(transport.Requests, r => r.Command == Command.Mf1WriteEmuBlockData);
+        Assert.Contains(transport.Requests, r => r.Command == Command.SlotDataConfigSave);
+        Assert.False(tools.RetryClassicEnrollmentSlotSaveCommand.CanExecute(null));
+
+        await device.DisconnectAsync();
+    }
+
+    [Fact]
+    public async Task ToolsViewModel_ClassicEnrollmentSlotSaveWithoutDevice_PreservesResult()
+    {
+        var store = new MemoryKeyValueStore();
+        var device = new DeviceService([]);
+        var tools = new ToolsViewModel(device, new DictionaryLibrary(store), new CardLibrary(store))
+        {
+            ClassicEnrollmentUidHex = "DEADBEEF",
+        };
+        var combination = new ClassicEnrollmentCombination([
+            new ClassicEnrollmentKeyEntry(0, MfKeyType.A, Convert.FromHexString("112233445566")),
+        ]);
+        typeof(ToolsViewModel).GetProperty(nameof(ToolsViewModel.ClassicEnrollmentCombinations))!
+            .SetValue(tools, new[] { combination });
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.ConfirmClassicEnrollmentOpenedCommand).Execute();
+
+        Assert.True(tools.IsClassicEnrollmentResult);
+        Assert.Contains(ChameLab.Localization.Strings.Common_ConnectFirst, tools.ClassicEnrollmentSlotSaveError);
+        Assert.Equal("112233445566\n", tools.ClassicEnrollmentConfirmedKeysText());
+        Assert.False(tools.RetryClassicEnrollmentSlotSaveCommand.CanExecute(null));
+    }
+
     [Fact]
     public async Task ToolsViewModel_ClassicEnrollmentWizard_FullFlow_AutoAdvancesAndSaves()
     {
@@ -319,6 +411,7 @@ public class ClassicEnrollmentEnrollmentTests
         transport.Requests.Clear();
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.ConfirmClassicEnrollmentOpenedCommand).Execute();
         Assert.True(tools.IsClassicEnrollmentResult);
+        Assert.Null(tools.ClassicEnrollmentSlotSaveError);
         Assert.StartsWith("4/4", tools.ClassicEnrollmentStepLabel);
         Assert.Equal("IL DEADBEEF", tools.ClassicEnrollmentResultName);
         Assert.Equal("Save as new card", tools.SaveClassicEnrollmentCardLabel);

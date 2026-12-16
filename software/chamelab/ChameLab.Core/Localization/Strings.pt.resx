@@ -1996,9 +1996,9 @@
     <value>Cada chave deve ter 6 bytes.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Demonstração privada</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Oculta dados selecionados nas listas, nos detalhes do slot, nos editores de cartões e no Classic Enrollment. Selecione os asteriscos para mostrar um campo. Outros ecrãs podem mostrar dados reais. Ocultar dumps também oculta os UID dos cartões.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID nestas vistas</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nomes dos slots</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Selecione os asteriscos para mostrar um campo. O mascaramento não altera cópias ou exportações; outros ecrãs podem mostrar dados.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID, dumps e chaves</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nomes de slots, cartões, pastas e dicionários</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Ocultar UID dos slots</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Ocultar nomes dos cartões guardados</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Ocultar UID dos cartões guardados</value></data>
@@ -5554,4 +5554,6 @@ B - importado</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Bloquear config (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Conexão perdida. O dispositivo será reconectado automaticamente quando estiver disponível. Reinicie manualmente as operações interrompidas.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Conexão perdida. Reconecte o dispositivo manualmente e reinicie as operações interrompidas.</value></data>
 </root>

@@ -22,9 +22,11 @@
         <StackPanel Spacing="4" IsVisible="{Binding IsUltralightWrite}">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
             <TextBlock Text="{x:Static loc:Strings.Cards_CurrentCardPassword}" Classes="caption" VerticalAlignment="Center" />
-            <c:HexBox Grid.Column="1" Text="{Binding WritePassword}" ByteLengths="4"
-                      IsEnabled="{Binding !IsBusy}" PlaceholderText="{x:Static loc:Strings.Cards_Optional}"
-                      ToolTip.Tip="{x:Static loc:Strings.Cards_PWD4BytesOfTheTarget}" />
+            <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+              <c:HexBox Text="{Binding WritePassword}" ByteLengths="4"
+                        IsEnabled="{Binding !IsBusy}" PlaceholderText="{x:Static loc:Strings.Cards_Optional}"
+                        ToolTip.Tip="{x:Static loc:Strings.Cards_PWD4BytesOfTheTarget}" />
+            </c:PrivacyShield>
           </Grid>
           <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding WritePasswordError}"
                      Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineDanger}"
@@ -84,15 +86,19 @@
           <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                 IsVisible="{Binding WriteT55xxFoundKey, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{x:Static loc:Strings.Tools_T55xxFound}" Classes="caption" VerticalAlignment="Center" />
-            <c:CopyableTextBlock Grid.Column="1" Text="{Binding WriteT55xxFoundKey}" FontFamily="{x:Static c:AppFonts.Mono}"
-                                 FontWeight="SemiBold" TextWrapping="Wrap" />
+            <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding WriteT55xxFoundKey}">
+              <c:CopyableTextBlock Text="{Binding WriteT55xxFoundKey}" FontFamily="{x:Static c:AppFonts.Mono}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+            </c:PrivacyShield>
           </Grid>
           <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                 IsVisible="{Binding WriteT55xxSetKey, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{x:Static loc:Strings.Tools_T55xxNew}" Classes="caption" VerticalAlignment="Center" />
-            <c:CopyableTextBlock Grid.Column="1" Text="{Binding WriteT55xxSetKey}" FontFamily="{x:Static c:AppFonts.Mono}"
-                                 FontWeight="SemiBold" TextWrapping="Wrap"
-                                 Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}" />
+            <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding WriteT55xxSetKey}">
+              <c:CopyableTextBlock Text="{Binding WriteT55xxSetKey}" FontFamily="{x:Static c:AppFonts.Mono}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{actipro:ThemeResource ControlForegroundBrushOutlineSuccess}" />
+            </c:PrivacyShield>
           </Grid>
         </StackPanel>
 

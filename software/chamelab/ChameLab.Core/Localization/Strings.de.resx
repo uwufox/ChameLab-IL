@@ -1996,9 +1996,9 @@
     <value>Jeder Schlüssel muss 6 Bytes enthalten.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Privater Demomodus</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Maskiert ausgewählte Daten in Listen, Slot-Details, Karteneditoren und Classic Enrollment. Sterne zum Anzeigen auswählen. Andere Ansichten können echte Daten zeigen. Verborgene Dumps aktivieren auch die Maskierung der Karten-UIDs.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>UIDs in diesen Ansichten verbergen</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Slotnamen verbergen</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Sterne zum Anzeigen eines Feldes auswählen. Die Maskierung betrifft nicht Kopien oder Exporte; andere Ansichten können Daten zeigen.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>UIDs, Dumps und Schlüssel verbergen</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Namen von Slots, Karten, Ordnern und Wörterbüchern verbergen</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Slot-UIDs verbergen</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Namen gespeicherter Karten verbergen</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>UIDs gespeicherter Karten verbergen</value></data>
@@ -5554,4 +5554,6 @@ B - importiert</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Konfig sperren (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Verbindung verloren. Das Gerät wird automatisch wieder verbunden, sobald es verfügbar ist. Starten Sie unterbrochene Vorgänge selbst erneut.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Verbindung verloren. Verbinden Sie das Gerät manuell und starten Sie unterbrochene Vorgänge erneut.</value></data>
 </root>

@@ -1996,9 +1996,9 @@
     <value>Ogni chiave deve contenere 6 byte.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Demo privata</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Nasconde i dati selezionati negli elenchi, nei dettagli dello slot, negli editor di carte e in Classic Enrollment. Seleziona gli asterischi per mostrare un campo. Altre schermate possono mostrare i dati reali. Nascondere i dump nasconde anche gli UID delle carte.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Nascondi gli UID in queste viste</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Nascondi i nomi degli slot</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Seleziona gli asterischi per mostrare un campo. Il mascheramento non modifica copie o esportazioni; altre schermate possono mostrare i dati.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Nascondi UID, dump e chiavi</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Nascondi i nomi di slot, carte, cartelle e dizionari</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Nascondi gli UID degli slot</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Nascondi i nomi delle carte salvate</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Nascondi gli UID delle carte salvate</value></data>
@@ -5554,4 +5554,6 @@ B - importato</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Blocca config (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Connessione persa. Il dispositivo si riconnetterà automaticamente quando sarà disponibile. Riavvia manualmente le operazioni interrotte.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Connessione persa. Riconnetti il dispositivo manualmente e riavvia le operazioni interrotte.</value></data>
 </root>

@@ -1996,9 +1996,9 @@
     <value>各キーは 6 バイトである必要があります。</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>プライベートデモ</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>一覧、スロットの詳細、カード編集画面、Classic Enrollmentの選択したデータを隠します。星を選ぶと表示できます。他の画面には実際のデータが表示される場合があります。ダンプを隠すとカードUIDも隠れます。</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>これらの画面のUIDを隠す</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>スロット名を隠す</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>星を選ぶと項目を表示できます。コピーやエクスポートには適用されず、他の画面にデータが表示される場合があります。</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>UID、ダンプ、キーを隠す</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>スロット、カード、フォルダー、辞書の名前を隠す</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>スロットのUIDを隠す</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>保存カード名を隠す</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>保存カードのUIDを隠す</value></data>
@@ -5554,4 +5554,6 @@ B - インポート</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>設定をロック (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>接続が切れました。デバイスが利用可能になると自動的に再接続します。中断された操作は手動で再実行してください。</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>接続が切れました。デバイスを手動で再接続し、中断された操作を再実行してください。</value></data>
 </root>

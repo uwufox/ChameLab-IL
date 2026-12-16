@@ -63,6 +63,19 @@ public sealed class PrivacyMaskConverter : IMultiValueConverter
             : null;
 }
 
+public sealed class PrivacyNameInputConverter : IMultiValueConverter
+{
+    public static readonly PrivacyNameInputConverter Instance = new();
+
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count != 3 || values[1] is not bool hideName || values[2] is not bool hideUid)
+            return true;
+        var value = values[0] as string;
+        return hideName || hideUid && value != PrivacyTextBlock.Mask(value, false, true);
+    }
+}
+
 public sealed class BackupPathPrivacyConverter : IMultiValueConverter
 {
     public static readonly BackupPathPrivacyConverter Instance = new();

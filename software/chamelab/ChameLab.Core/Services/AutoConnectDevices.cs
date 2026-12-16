@@ -28,6 +28,8 @@ public static class AutoConnectDevices
     public static bool Contains(TransportCandidate? candidate) =>
         CanAutoConnect(candidate) && Load(AppSettings.Get(Setting)).Contains(KeyOf(candidate!));
 
+    public static bool HasConfiguredDevices => Load(AppSettings.Get(Setting)).Count > 0;
+
     public static void Set(TransportCandidate candidate, bool enabled)
     {
         if (!CanAutoConnect(candidate)) return;

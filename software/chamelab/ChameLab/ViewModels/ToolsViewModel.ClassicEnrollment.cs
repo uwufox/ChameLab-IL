@@ -114,6 +114,11 @@ public sealed partial class ToolsViewModel
         ConfirmClassicEnrollmentOpenedCommand = ReactiveCommand.CreateFromTask(ConfirmClassicEnrollmentOpenedAsync,
             this.WhenAnyValue(x => x.IsBusy, x => x.ClassicEnrollmentCurrentCombination,
                 (busy, combo) => !busy && combo is not null));
+        RetryClassicEnrollmentSlotSaveCommand = ReactiveCommand.CreateFromTask(RetryClassicEnrollmentSlotSaveAsync,
+            this.WhenAnyValue(x => x.IsConnected, x => x.IsBusy, x => x.ClassicEnrollmentSlotSaveError,
+                x => x.ClassicEnrollmentResultCard, x => x.ClassicEnrollmentConfirmedCombo,
+                (connected, busy, error, card, combo) =>
+                    connected && !busy && error is not null && card is not null && combo is not null));
         ToggleClassicEnrollmentWriteCommand = ReactiveCommand.Create(() =>
         {
             IsClassicEnrollmentWriteOpen = !IsClassicEnrollmentWriteOpen;
@@ -127,8 +132,8 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentStep = ClassicEnrollmentStep.Emulate;
             if (IsConnected && ClassicEnrollmentCurrentCombination is not null)
                 _ = ApplyClassicEnrollmentCombinationAsync(ClassicEnrollmentCombinationIndex);
-        }, this.WhenAnyValue(x => x.IsConnected, x => x.IsBusy, x => x.ClassicEnrollmentWriter.IsWriting,
-            (online, busy, writing) => online && !busy && !writing));
+        }, this.WhenAnyValue(x => x.IsBusy, x => x.ClassicEnrollmentWriter.IsWriting,
+            (busy, writing) => !busy && !writing));
         SaveClassicEnrollmentCardCommand = ReactiveCommand.CreateFromTask(SaveClassicEnrollmentCardAsync,
             this.WhenAnyValue(x => x.IsBusy, x => x.ClassicEnrollmentResultCard,
                 (busy, card) => !busy && card is not null));
@@ -174,6 +179,7 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentWriter.Reset();
             ClassicEnrollmentConfirmedCombo = null;
             ClassicEnrollmentResultCard = null;
+            ClassicEnrollmentSlotSaveError = null;
             _classicEnrollmentCardSaved = false;
             SelectedClassicEnrollmentWriteSlot = null;
             IsClassicEnrollmentSlotPickerOpen = false;
@@ -418,6 +424,12 @@ public sealed partial class ToolsViewModel
     public IReadOnlyList<ClassicEnrollmentKeyEntry> ClassicEnrollmentConfirmedEntries =>
         ClassicEnrollmentConfirmedCombo?.Entries ?? Array.Empty<ClassicEnrollmentKeyEntry>();
 
+    public string? ClassicEnrollmentSlotSaveError
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ObservableCollection<KeysTargetViewModel> ClassicEnrollmentKeysTargets { get; } = new();
     public bool HasClassicEnrollmentKeysTargets => ClassicEnrollmentKeysTargets.Count > 0;
     public bool CanSaveClassicEnrollmentKeys => ClassicEnrollmentConfirmedEntries.Count > 0;
@@ -543,6 +555,7 @@ public sealed partial class ToolsViewModel
     public ICommand ClassicEnrollmentPrevCombinationCommand { get; private set; } = null!;
     public ICommand ClassicEnrollmentNextCombinationCommand { get; private set; } = null!;
     public ICommand ConfirmClassicEnrollmentOpenedCommand { get; private set; } = null!;
+    public ICommand RetryClassicEnrollmentSlotSaveCommand { get; private set; } = null!;
     public ICommand ToggleClassicEnrollmentWriteCommand { get; private set; } = null!;
     public ICommand ClassicEnrollmentBackToEmulateCommand { get; private set; } = null!;
     public ICommand SaveClassicEnrollmentCardCommand { get; private set; } = null!;
@@ -766,6 +779,7 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentCombinationIndex = 0;
             ClassicEnrollmentConfirmedCombo = null;
             ClassicEnrollmentResultCard = null;
+            ClassicEnrollmentSlotSaveError = null;
             _classicEnrollmentCardSaved = !ClassicEnrollmentNewCard && _classicEnrollmentSourceCard is not null;
             ClassicEnrollmentCapture = new EmulatorCaptureViewModel(
                 () => _device.Client, slot, isMifare: true, _classicEnrollmentDictionaries, rememberKnownKeys: false)
@@ -974,25 +988,7 @@ public sealed partial class ToolsViewModel
             knownSaved = true;
         }
 
-        if (_device.Client is { } client)
-        {
-            try
-            {
-                var trailers = ClassicEnrollmentEnrollment.BuildSlotTrailers(combo, resultCard.Data);
-                var slot = _classicEnrollmentTargetSlot;
-                await client.WithSlotLockAsync(async () =>
-                {
-                    await client.SetActiveSlotAsync(slot);
-                    foreach (var (block, data) in trailers)
-                        await client.Mf1WriteEmuBlockDataAsync(block, data);
-                    await client.SetDeviceModeAsync(DeviceMode.Tag);
-                    await client.SaveSlotConfigAsync();
-                });
-            }
-            catch { /* Saving slot config to flash is best effort after confirmation. */ }
-        }
-
-        await RefreshClassicEnrollmentFoldersAsync();
+        var slotSaveError = await TrySaveClassicEnrollmentSlotAsync(resultCard, combo, verifyIdentity: false);
 
         await InvokeOnUiAsync(() =>
         {
@@ -1002,6 +998,7 @@ public sealed partial class ToolsViewModel
             IsClassicEnrollmentWriteOpen = false;
             ClassicEnrollmentConfirmedCombo = combo;
             ClassicEnrollmentResultCard = resultCard;
+            ClassicEnrollmentSlotSaveError = slotSaveError;
             ClassicEnrollmentResultName = string.IsNullOrWhiteSpace(resultCard.Name)
                 ? $"IL {Convert.ToHexString(resultCard.Uid)}"
                 : resultCard.Name;
@@ -1013,6 +1010,47 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentWriter.Reset(resultCard);
             ClassicEnrollmentStep = ClassicEnrollmentStep.Result;
         });
+        await RefreshClassicEnrollmentFoldersAsync();
+    });
+
+    private async Task<string?> TrySaveClassicEnrollmentSlotAsync(
+        CardSave card, ClassicEnrollmentCombination combo, bool verifyIdentity)
+    {
+        try
+        {
+            var client = _device.Client ?? throw new InvalidOperationException(Strings.Common_ConnectFirst);
+            var trailers = ClassicEnrollmentEnrollment.BuildSlotTrailers(combo, card.Data);
+            await client.WithSlotLockAsync(async () =>
+            {
+                await client.SetActiveSlotAsync(_classicEnrollmentTargetSlot);
+                if (verifyIdentity)
+                {
+                    var identity = await client.GetHf14aEmulatorIdentityAsync();
+                    if (!identity.Uid.SequenceEqual(card.Uid) || !identity.Atqa.SequenceEqual(card.Atqa)
+                        || identity.Sak != card.Sak)
+                        throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentSlotIdentityChanged);
+                }
+                foreach (var (block, data) in trailers)
+                    await client.Mf1WriteEmuBlockDataAsync(block, data);
+                await client.SetDeviceModeAsync(DeviceMode.Tag);
+                await client.SaveSlotConfigAsync();
+            });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Record("Saving ClassicEnrollment slot failed", ex);
+            return string.Format(Strings.Tools_ClassicEnrollmentSlotSaveFailed, _classicEnrollmentTargetSlot, ex.Message);
+        }
+    }
+
+    private Task RetryClassicEnrollmentSlotSaveAsync() => RunAwakeAsync(async () =>
+    {
+        if (ClassicEnrollmentResultCard is not { } card || ClassicEnrollmentConfirmedCombo is not { } combo)
+            throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentConfirmBeforeSlotWriteError);
+        var error = await TrySaveClassicEnrollmentSlotAsync(card, combo, verifyIdentity: true);
+        await InvokeOnUiAsync(() => ClassicEnrollmentSlotSaveError = error);
+        if (error is null) Notify(Strings.Tools_ClassicEnrollmentSlotSaved);
     });
 
     private Task SaveClassicEnrollmentCardAsNewAsync() => RunAsync(async () =>

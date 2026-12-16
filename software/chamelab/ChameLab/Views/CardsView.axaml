@@ -221,7 +221,10 @@
                 </MultiBinding>
               </ToolTip.Tip>
             </c:PrivacyTextBlock>
-            <c:PrivacyShield Hide="{Binding Privacy.HideFolderNames}" RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
+            <c:PrivacyShield RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
+            <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+              <Binding Path="FolderTree.FolderRenameText" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+            </MultiBinding></c:PrivacyShield.Hide>
             <TextBox Classes="titlebox foldertitle" Text="{Binding FolderTree.FolderRenameText}" MaxLength="64"
                      IsVisible="{Binding FolderTree.IsRenamingFolder}" b:FocusOnShow.IsEnabled="True"
                      KeyDown="OnFolderTitleKeyDown" LostFocus="OnFolderTitleLostFocus" />
@@ -443,7 +446,10 @@
               </Button.Flyout>
             </Button>
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
-              <c:PrivacyShield Hide="{Binding Privacy.HideCardNames}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+              <c:PrivacyShield RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+                <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+                  <Binding Path="Form?.Name" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+                </MultiBinding></c:PrivacyShield.Hide>
                 <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Cards_CardName}" />
               </c:PrivacyShield>
               <c:PrivacyTextBlock Value="{Binding FormSource}" HideUid="{Binding Privacy.HideCardUidsEffective}"
@@ -1056,10 +1062,12 @@
                   </c:KeyRecoveryPanel.IsVisible>
                   <!-- Ultralight / NTAG: optional password for the protected pages, beside Read. -->
                   <c:KeyRecoveryPanel.ToolbarContent>
-                    <c:HexBox Text="{Binding DumpPassword}" ByteLengths="4,16"
-                              IsVisible="{Binding IsUltralightDump}"
-                              PlaceholderText="{x:Static loc:Strings.Cards_PasswordOptional}"
-                              ToolTip.Tip="{x:Static loc:Strings.Cards_PWD4BytesForNTAGUltralight}" />
+                    <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}"
+                                     IsVisible="{Binding IsUltralightDump}">
+                      <c:HexBox Text="{Binding DumpPassword}" ByteLengths="4,16"
+                                PlaceholderText="{x:Static loc:Strings.Cards_PasswordOptional}"
+                                ToolTip.Tip="{x:Static loc:Strings.Cards_PWD4BytesForNTAGUltralight}" />
+                    </c:PrivacyShield>
                   </c:KeyRecoveryPanel.ToolbarContent>
                 </c:KeyRecoveryPanel>
 

@@ -89,7 +89,10 @@
                 </MultiBinding>
               </ToolTip.Tip>
             </c:PrivacyTextBlock>
-            <c:PrivacyShield Hide="{Binding Privacy.HideFolderNames}" RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
+            <c:PrivacyShield RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
+            <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+              <Binding Path="FolderTree.FolderRenameText" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+            </MultiBinding></c:PrivacyShield.Hide>
             <TextBox Classes="titlebox foldertitle" Text="{Binding FolderTree.FolderRenameText}" MaxLength="64"
                      IsVisible="{Binding FolderTree.IsRenamingFolder}" b:FocusOnShow.IsEnabled="True"
                      KeyDown="OnFolderTitleKeyDown" LostFocus="OnFolderTitleLostFocus" />
@@ -334,7 +337,10 @@
               </Button.Flyout>
             </Button>
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
-              <c:PrivacyShield Hide="{Binding Privacy.HideDictionaryNames}" RevealScope="{Binding Form}">
+              <c:PrivacyShield RevealScope="{Binding Form}">
+                <c:PrivacyShield.Hide><MultiBinding Converter="{x:Static c:PrivacyNameInputConverter.Instance}">
+                  <Binding Path="Form?.Name" /><Binding Path="Privacy.HideNames" /><Binding Path="Privacy.HideSensitiveData" />
+                </MultiBinding></c:PrivacyShield.Hide>
                 <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Dictionaries_DictionaryName}" />
               </c:PrivacyShield>
               <TextBlock Text="{Binding FormSource}" Classes="caption" TextWrapping="Wrap">
@@ -490,8 +496,10 @@
             <StackPanel Spacing="4" IsVisible="{Binding KnownEditor.Selected?.HasPassword, TargetNullValue=False}">
               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                 <TextBlock Text="{x:Static loc:Strings.Dictionaries_KnownPassword}" VerticalAlignment="Center" />
-                <c:HexBox Grid.Column="1" Text="{Binding KnownEditor.Selected?.Password}" ByteLengths="4" FixedLength="True"
-                          AutomationProperties.Name="{x:Static loc:Strings.Dictionaries_KnownPassword}" />
+                <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding KnownEditor.Selected}">
+                  <c:HexBox Text="{Binding KnownEditor.Selected?.Password}" ByteLengths="4" FixedLength="True"
+                            AutomationProperties.Name="{x:Static loc:Strings.Dictionaries_KnownPassword}" />
+                </c:PrivacyShield>
               </Grid>
               <TextBlock Classes="caption danger" TextWrapping="Wrap" Text="{Binding KnownEditor.Selected?.PasswordError}"
                          IsVisible="{Binding KnownEditor.Selected?.PasswordError, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -499,9 +507,11 @@
           </StackPanel>
           <Border Name="KnownKeysBox" Classes="inset" Padding="8,6" MinHeight="80"
                   IsVisible="{Binding KnownEditor.Selected?.IsClassic, TargetNullValue=False}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <c:HexEditor Name="KnownKeysEditor" Buffer="{Binding KnownEditor.Selected?.Form?.Keys}" />
-            </ScrollViewer>
+            <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding KnownEditor.Selected}">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <c:HexEditor Name="KnownKeysEditor" Buffer="{Binding KnownEditor.Selected?.Form?.Keys}" />
+              </ScrollViewer>
+            </c:PrivacyShield>
           </Border>
         </c:BalancedSplit>
         </ScrollViewer>
@@ -652,17 +662,21 @@
                         Command="{Binding Form?.NextPageCommand}" />
               </StackPanel>
               <!-- Fixed-width position/value part, then the meaning (as under card memory). -->
-              <TextBlock Grid.Row="2" Classes="caption" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                         ToolTip.Tip="{Binding #KeysEditor.StatusDetail}"
-                         IsVisible="{Binding #KeysEditor.StatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <c:PrivacyShield Grid.Row="2" Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Form}"
+                               IsVisible="{Binding #KeysEditor.StatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Classes="caption" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding #KeysEditor.StatusDetail}">
                 <Run FontFamily="{x:Static c:AppFonts.Mono}" Text="{Binding #KeysEditor.StatusText}" />
                 <Run Text="  " />
                 <Run Text="{Binding #KeysEditor.StatusDetail}" />
               </TextBlock>
+              </c:PrivacyShield>
               <Border Grid.Row="3" Classes="inset" Padding="8,6">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <c:HexEditor x:Name="KeysEditor" Buffer="{Binding Form?.Keys}" />
-                </ScrollViewer>
+                <c:PrivacyShield Hide="{Binding Privacy.HideSensitiveData}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.Keys}">
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <c:HexEditor x:Name="KeysEditor" Buffer="{Binding Form?.Keys}" />
+                  </ScrollViewer>
+                </c:PrivacyShield>
               </Border>
             </Grid>
           </Border>

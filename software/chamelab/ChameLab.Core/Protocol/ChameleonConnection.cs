@@ -265,7 +265,6 @@ public sealed class ChameleonConnection(ITransport transport) : IAsyncDisposable
             var writeTask = WriteAsyncUnderLock(cmd, frame, timeoutMs, tcs, timeoutCts.Token);
             try
             {
-                await writeTask.WaitAsync(ct);
                 return await tcs.Task.WaitAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -335,6 +334,7 @@ public sealed class ChameleonConnection(ITransport transport) : IAsyncDisposable
     {
         _closed = true;
         _cts.Cancel();
+        FailAllPending(new ChameleonDisconnectedException());
         // Close the transport before awaiting the read loop: some streams (SerialPort on
         // Windows) ignore the cancellation token, so only closing unblocks a pending read.
         await transport.DisposeAsync();

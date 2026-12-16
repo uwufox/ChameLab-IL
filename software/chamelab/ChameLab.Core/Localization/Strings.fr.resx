@@ -1996,9 +1996,9 @@
     <value>Chaque clé doit contenir 6 octets.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Démo privée</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Masque les données sélectionnées dans les listes, les détails d'emplacement, les éditeurs de cartes et Classic Enrollment. Sélectionnez les étoiles pour afficher un champ. D'autres écrans peuvent afficher les données réelles. Masquer les dumps masque aussi les UID des cartes.</value></data>
-  <data name="Privacy_AllUids" xml:space="preserve"><value>Masquer les UID dans ces vues</value></data>
-  <data name="Privacy_SlotNames" xml:space="preserve"><value>Masquer les noms des emplacements</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Sélectionnez les étoiles pour afficher un champ. Le masquage ne modifie pas les copies ou les exports ; d'autres écrans peuvent afficher des données.</value></data>
+  <data name="Privacy_AllUids" xml:space="preserve"><value>Masquer les UID, les dumps et les clés</value></data>
+  <data name="Privacy_SlotNames" xml:space="preserve"><value>Masquer les noms des emplacements, cartes, dossiers et dictionnaires</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Masquer les UID des emplacements</value></data>
   <data name="Privacy_CardNames" xml:space="preserve"><value>Masquer les noms des cartes enregistrées</value></data>
   <data name="Privacy_CardUids" xml:space="preserve"><value>Masquer les UID des cartes enregistrées</value></data>
@@ -5554,4 +5554,6 @@ B - importé</value>
   <data name="Tools_Pcf7931LockConfig" xml:space="preserve">
     <value>Verrouiller config (0x1E=02, 0x1F=02)</value>
   </data>
+  <data name="Main_ConnectionLostAuto" xml:space="preserve"><value>Connexion perdue. L'appareil se reconnectera automatiquement dès qu'il sera disponible. Relancez vous-même toute opération interrompue.</value></data>
+  <data name="Main_ConnectionLostManual" xml:space="preserve"><value>Connexion perdue. Reconnectez l'appareil manuellement, puis relancez toute opération interrompue.</value></data>
 </root>
