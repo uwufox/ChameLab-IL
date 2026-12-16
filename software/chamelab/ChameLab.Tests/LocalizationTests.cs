@@ -14,6 +14,25 @@ public sealed partial class LocalizationTests
 {
     public static TheoryData<string> Translations => ["de", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh-Hans"];
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("de")]
+    [InlineData("es")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("ja")]
+    [InlineData("ko")]
+    [InlineData("pt")]
+    [InlineData("ru")]
+    [InlineData("zh-Hans")]
+    public void InstallerIdentifiesIlOnWelcomeAndVersionHeader(string language)
+    {
+        var strings = Read(CultureInfo.GetCultureInfo(language));
+        Assert.Contains("ChameLab IL", strings["Setup_Title"]);
+        Assert.Contains("ChameLab IL", strings["Setup_Choose"]);
+        Assert.Contains("ChameLab IL", strings["Setup_Versions"]);
+    }
+
     private static readonly HashSet<string> ClassicEnrollmentEnglishFallback =
     [
         "Tools_SaveAsNewCard",

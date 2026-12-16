@@ -15,13 +15,15 @@ namespace ChameLab.Tests;
 public class AppInstallerDownloadTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DownloadVerifiesContentAndRemovesCorruptPayload(bool corrupt)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task DownloadVerifiesContentAndRemovesCorruptPayload(bool corrupt, bool il)
     {
         var directory = Path.Combine(Path.GetTempPath(), "chamelab-download-" + Guid.NewGuid().ToString("N"));
         var bytes = Encoding.UTF8.GetBytes("installer payload");
-        var asset = Asset(bytes);
+        var asset = Asset(bytes, il);
         using var http = new HttpClient(new ResponseHandler(corrupt ? Encoding.UTF8.GetBytes("installer changed") : bytes));
         try
         {
@@ -66,11 +68,13 @@ public class AppInstallerDownloadTests
               {"name":"chamelab-1.2.3-win-x64.exe","browser_download_url":"https://github.com/m0n5ter/ChameLab/releases/download/v1.2.3/app.exe","size":10}
             ]}
             """);
-        Assert.Empty(AppInstallerDownload.ReadAssets(doc.RootElement));
+        Assert.Empty(AppInstallerDownload.ReadAssets(doc.RootElement, FirmwareUpdateService.Repository));
     }
 
-    private static AppInstallerAsset Asset(byte[] bytes) => new("chamelab-1.2.3-win-x64.exe",
-        new Uri("https://github.com/m0n5ter/ChameLab/releases/download/v1.2.3/chamelab-1.2.3-win-x64.exe"), bytes.Length,
+    private static AppInstallerAsset Asset(byte[] bytes, bool il = false) => new("chamelab-1.2.3-win-x64.exe",
+        new Uri(il
+            ? "https://github.com/uwufox/ChameLab-IL/releases/download/il-v1.2.3/chamelab-1.2.3-win-x64.exe"
+            : "https://github.com/m0n5ter/ChameLab/releases/download/v1.2.3/chamelab-1.2.3-win-x64.exe"), bytes.Length,
         Convert.ToHexString(SHA256.HashData(bytes)));
 
     private sealed class ResponseHandler(byte[] bytes) : HttpMessageHandler

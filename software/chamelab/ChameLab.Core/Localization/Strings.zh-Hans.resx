@@ -3457,13 +3457,13 @@
     <value>更新通道</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>稳定版本，或包含最新更改的测试版本</value>
+    <value>官方更新可能会替换 IL 功能。</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
-    <value>稳定版</value>
+    <value>Stable IL</value>
   </data>
-  <data name="Settings_UpdateChannelDev" xml:space="preserve">
-    <value>开发版</value>
+  <data name="Settings_UpdateChannelOfficial" xml:space="preserve">
+    <value>Stable official</value>
   </data>
   <data name="Dictionaries_Type" xml:space="preserve">
     <value>字典类型</value>
@@ -4915,10 +4915,10 @@ B - 导入</value>
     <value>EM4305 密码</value>
   </data>
   <data name="Setup_Title" xml:space="preserve">
-    <value>欢迎使用 ChameLab</value>
+    <value>欢迎使用 ChameLab IL</value>
   </data>
   <data name="Setup_Choose" xml:space="preserve">
-    <value>直接运行 ChameLab，或安装以便更新并从应用菜单启动。</value>
+    <value>直接运行 ChameLab IL，或安装以便更新并从应用菜单启动。</value>
   </data>
   <data name="Setup_Run" xml:space="preserve">
     <value>直接运行</value>
@@ -4978,7 +4978,7 @@ B - 导入</value>
     <value>请关闭 ChameLab（包括托盘图标），然后重试。</value>
   </data>
   <data name="Setup_Versions" xml:space="preserve">
-    <value>应用 {0} · 固件 {1}</value>
+    <value>ChameLab IL {0} · 固件 {1}</value>
   </data>
   <data name="Setup_Description" xml:space="preserve">
     <value>适用于 ChameleonUltra 和 ChameleonLite 的开源工具集，可读取、模拟和管理 RFID/NFC 卡片。</value>

@@ -3457,13 +3457,13 @@
     <value>アップデートチャネル</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>安定版リリース、または最新の変更を含むテストビルド</value>
+    <value>公式アップデートによって IL の機能が置き換わる場合があります。</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
-    <value>安定版</value>
+    <value>Stable IL</value>
   </data>
-  <data name="Settings_UpdateChannelDev" xml:space="preserve">
-    <value>開発版</value>
+  <data name="Settings_UpdateChannelOfficial" xml:space="preserve">
+    <value>Stable official</value>
   </data>
   <data name="Dictionaries_Type" xml:space="preserve">
     <value>辞書の種類</value>
@@ -4915,10 +4915,10 @@ B - インポート</value>
     <value>EM4305パスワード</value>
   </data>
   <data name="Setup_Title" xml:space="preserve">
-    <value>ChameLab へようこそ</value>
+    <value>ChameLab IL へようこそ</value>
   </data>
   <data name="Setup_Choose" xml:space="preserve">
-    <value>ChameLab をそのまま実行するか、インストールして更新とアプリメニューからの起動を簡単にします。</value>
+    <value>ChameLab IL をそのまま実行するか、インストールして更新とアプリメニューからの起動を簡単にします。</value>
   </data>
   <data name="Setup_Run" xml:space="preserve">
     <value>実行のみ</value>
@@ -4978,7 +4978,7 @@ B - インポート</value>
     <value>トレイアイコンを含めて ChameLab を終了し、もう一度お試しください。</value>
   </data>
   <data name="Setup_Versions" xml:space="preserve">
-    <value>アプリ {0} · ファームウェア {1}</value>
+    <value>ChameLab IL {0} · ファームウェア {1}</value>
   </data>
   <data name="Setup_Description" xml:space="preserve">
     <value>ChameleonUltraとChameleonLiteでRFID/NFCカードの読み取り・エミュレーション・管理ができるオープンソースのツールキットです。</value>

@@ -3457,13 +3457,13 @@
     <value>Canal de actualizaciones</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>Versiones estables o compilaciones de prueba con los últimos cambios</value>
+    <value>Las actualizaciones oficiales pueden reemplazar las funciones de IL.</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
-    <value>Estable</value>
+    <value>Stable IL</value>
   </data>
-  <data name="Settings_UpdateChannelDev" xml:space="preserve">
-    <value>Desarrollo</value>
+  <data name="Settings_UpdateChannelOfficial" xml:space="preserve">
+    <value>Stable official</value>
   </data>
   <data name="Dictionaries_Type" xml:space="preserve">
     <value>Tipo de diccionario</value>
@@ -4915,10 +4915,10 @@ B - importado</value>
     <value>Contraseña EM4305</value>
   </data>
   <data name="Setup_Title" xml:space="preserve">
-    <value>Bienvenido a ChameLab</value>
+    <value>Bienvenido a ChameLab IL</value>
   </data>
   <data name="Setup_Choose" xml:space="preserve">
-    <value>Ejecute ChameLab o instálelo para facilitar las actualizaciones y añadirlo al menú de aplicaciones.</value>
+    <value>Ejecute ChameLab IL o instálelo para facilitar las actualizaciones y añadirlo al menú de aplicaciones.</value>
   </data>
   <data name="Setup_Run" xml:space="preserve">
     <value>Solo ejecutar</value>
@@ -4978,7 +4978,7 @@ B - importado</value>
     <value>Cierre ChameLab, incluido su icono en la bandeja, e inténtelo de nuevo.</value>
   </data>
   <data name="Setup_Versions" xml:space="preserve">
-    <value>Aplicación {0} · Firmware {1}</value>
+    <value>ChameLab IL {0} · Firmware {1}</value>
   </data>
   <data name="Setup_Description" xml:space="preserve">
     <value>Herramientas de código abierto para ChameleonUltra y ChameleonLite: lee, emula y gestiona tarjetas RFID/NFC.</value>

@@ -49,15 +49,21 @@ The portable Ready page is recorded separately for each app version. All persist
 flags are in the user data directory’s `installation.json`, with automatic migration of older
 flags. Installation detection uses Windows registration, the macOS bundle, or the Linux package
 database; no per-install marker is needed. Installed copies download the
-exact platform/version asset from `version.json`, require its GitHub SHA-256 digest, and
+exact platform/version asset from the selected release, require its GitHub SHA-256 digest, and
 check its length/hash before execution. A helper acknowledges startup before the old
 app exits and waits for the old process before invoking the native package manager.
 A private copy of the running NativeAOT executable owns the entire wizard, including the
 download; the old app closes only after a verified package is ready. On Windows the new
 universal EXE exports its backend using `--extract-setup-package` without opening another
-window. Native package transactions are never killed midway.
+window. A portable Windows copy downloads and verifies the selected release's EXE into the
+installer cache and opens its setup wizard without a browser. Native package transactions are
+never killed midway.
 
-Stable and dev builds update the same installation. The custom uninstall wizard uses the same
+The update source defaults to **Stable IL**, which checks stable `il-v` releases in
+`uwufox/ChameLab-IL` through the GitHub API. **Stable official** checks the original project's
+stable release feed. Older channel settings move to Stable IL. An official update can replace
+IL-specific features; Android updates also require a matching package ID and signing key.
+The custom uninstall wizard uses the same
 theme, language and animated background. It asks whether to keep personal data (the default)
 or delete cards, dictionaries, settings and sync data. App files, shortcuts, autostart entries,
 registration and caches are removed in both cases. `--uninstall --silent` keeps personal data;
@@ -74,18 +80,21 @@ certificates and Apple notarization are not configured.
 ## Fork CI and releases
 
 The application version is defined by `VersionPrefix` in `Directory.Build.props`.
-Pushes and pull requests targeting `IL` run checks and platform builds without publishing
-to GitHub Releases, Google Play, Pages, or GHCR.
+Pushes, tags and pull requests do not start builds automatically.
 
 The `IL build and release` workflow builds the CLI, firmware and GUI, collects the
 release assets, adds SHA-256 checksums, and publishes a GitHub Release after all checks
-and builds succeed and all assets are uploaded. To trigger it without changing the original
-`main` branch, push a tag matching the version, for example `il-v1.15.82`. The workflow does
+and builds succeed and all assets are uploaded. In GitHub Actions, select **IL build and
+release**, choose the **IL** branch, and click **Run workflow**. The workflow uses that
+commit's `VersionPrefix` and creates its `il-v<version>` tag when publishing the draft.
+It refuses to replace a published release or a tag pointing to a different commit.
+To republish a version after a fix, delete its existing release and tag first.
+The workflow does
 not publish to Google Play, GHCR, GitHub Pages, or external announcement services. Other upstream workflows with those side effects are
 retained under [`../../.github/workflow-archive/`](../../.github/workflow-archive/) and
 are not executable by GitHub Actions.
 
-The release requires the tag's commit to be reachable from `IL`, and verifies that the
+The release requires the selected commit to be reachable from `IL`, and verifies that the
 Windows x64 EXE, Android ARM64/ARM APKs, and iOS IPA are present before uploading assets.
 Their names follow `chamelab-<version>-win-x64.exe`,
 `chamelab-<version>-android-arm64.apk`, and `chamelab-<version>-ios.ipa`, respectively.

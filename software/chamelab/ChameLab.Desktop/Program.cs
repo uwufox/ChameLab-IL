@@ -51,7 +51,11 @@ sealed class Program
             DesktopInstallation.UpdateAsync = DesktopSetup.ShowUpdateAsync;
             DesktopInstallation.Uninstall = DesktopUninstall.Open;
         }
-        else if (DesktopSetup.HasPackages) DesktopInstallation.OpenSetup = DesktopSetup.OpenWizard;
+        else
+        {
+            if (OperatingSystem.IsWindows()) DesktopInstallation.OpenUpdateInstallerAsync = DesktopSetup.OpenUpdateInstallerAsync;
+            if (DesktopSetup.HasPackages) DesktopInstallation.OpenSetup = DesktopSetup.OpenWizard;
+        }
         var background = Array.Exists(args, static arg => arg == Autostart.BackgroundArgument);
         using var singleInstance = SingleInstance.TryAcquire(activateExisting: !background);
         if (singleInstance is null) return;

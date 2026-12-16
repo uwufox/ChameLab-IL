@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,11 +12,10 @@ namespace ChameLab.Services;
 /// <summary>Which releases the app offers to update to.</summary>
 public enum UpdateChannel
 {
-    /// <summary>Tagged releases only.</summary>
-    Stable,
-
-    /// <summary>The development build from the latest <c>main</c> commit, or a newer tagged release.</summary>
-    Dev,
+    /// <summary>Stable releases of the IL fork.</summary>
+    StableIL,
+    /// <summary>Stable releases of the original project.</summary>
+    StableOfficial,
 }
 
 /// <summary>
@@ -29,18 +29,15 @@ public sealed record AppRelease(Version Version, int DevBuild, string Tag, strin
 }
 
 /// <summary>
-/// Checks the published releases for a newer version of the app itself. Release tags carry
-/// the app version; builds between releases are <c>1.0.7-dev.N</c>, published as the
-/// <c>dev</c> pre-release, and count as newer than v1.0.7 and older than v1.0.8.
-/// The releases come from the website's manifest (see <see cref="ReleaseFeed"/>), not from
-/// the rate-limited GitHub API.
+/// Checks the selected repository's stable releases for a newer version of the app.
 /// </summary>
 public static partial class AppUpdateService
 {
     private const string ChannelSetting = "updateChannel";
+    public const string IlRepository = "uwufox/ChameLab-IL";
 
     /// <summary><c>v1.0.7</c>, <c>1.0.7-dev.3</c>, <c>1.0</c>: the numeric part and the dev build number, any other suffix is ignored.</summary>
-    [GeneratedRegex(@"^v?(\d+)\.(\d+)(?:\.(\d+))?(?:-dev\.(\d+))?(?:[-+]\S*)?$")]
+    [GeneratedRegex(@"^(?:il-)?v?(\d+)\.(\d+)(?:\.(\d+))?(?:-dev\.(\d+))?(?:[-+]\S*)?$")]
     private static partial Regex VersionPattern();
 
     /// <summary>The version in the dev release's name, <c>ChameLab v1.0.7-dev.3 (development)</c>.</summary>
@@ -70,27 +67,27 @@ public static partial class AppUpdateService
     /// </summary>
     public static bool UpdatedByStore { get; set; }
 
-    /// <summary>The saved channel; a development build follows the dev channel until told otherwise.</summary>
+    /// <summary>The saved source; older channel settings default to the IL fork.</summary>
     public static UpdateChannel Channel
     {
-        get => Enum.TryParse<UpdateChannel>(AppSettings.GetString(ChannelSetting), out var channel)
-            ? channel
-            : TryParse(CurrentVersion, out _, out var build) && build > 0 ? UpdateChannel.Dev : UpdateChannel.Stable;
+        get => ParseChannel(AppSettings.GetString(ChannelSetting));
         set => AppSettings.Set(ChannelSetting, value.ToString());
     }
 
-    /// <summary>
-    /// The newest release on <paramref name="channel"/>: the latest tagged release, and on the dev
-    /// channel the dev build when it is newer (it is missing between a release and the next commit).
-    /// </summary>
+    internal static UpdateChannel ParseChannel(string? value) =>
+        value == nameof(UpdateChannel.StableOfficial) ? UpdateChannel.StableOfficial : UpdateChannel.StableIL;
+
+    /// <summary>The newest stable release from the selected repository.</summary>
     public static async Task<AppRelease> GetLatestAsync(UpdateChannel channel, CancellationToken ct = default)
     {
-        var stable = await GetReleaseAsync("latest", ct);
-        if (channel != UpdateChannel.Dev) return stable ?? throw new InvalidOperationException(Strings.Update_NoRelease);
-
-        var dev = await GetReleaseAsync("dev", ct);
-        if (stable is null || dev is null) return dev ?? stable ?? throw new InvalidOperationException(Strings.Update_NoRelease);
-        return Compare(dev.Version, dev.DevBuild, stable.Version, stable.DevBuild) > 0 ? dev : stable;
+        using var doc = channel switch
+        {
+            UpdateChannel.StableIL => await ReleaseFeed.GetIlReleaseAsync(ct),
+            UpdateChannel.StableOfficial => await ReleaseFeed.GetReleaseAsync("latest", ct),
+            _ => throw new ArgumentOutOfRangeException(nameof(channel)),
+        };
+        if (doc is null) throw new InvalidOperationException(Strings.Update_NoRelease);
+        return ReadRelease(doc.RootElement, channel);
     }
 
     /// <summary>
@@ -108,15 +105,20 @@ public static partial class AppUpdateService
         TryParse(current, out var currentVersion, out var currentBuild)
         && Compare(version, devBuild, currentVersion, currentBuild) > 0;
 
-    /// <summary>Reads a release (null when there is none) and its version from the tag, or for the dev release from its name.</summary>
-    private static async Task<AppRelease?> GetReleaseAsync(string which, CancellationToken ct)
+    /// <summary>Reads a release and its version from the tag or release name.</summary>
+    internal static AppRelease ReadRelease(JsonElement root, UpdateChannel channel)
     {
-        using var doc = await ReleaseFeed.GetReleaseAsync(which, ct);
-        if (doc is null) return null;
-        var root = doc.RootElement;
+        var repository = channel switch
+        {
+            UpdateChannel.StableIL => IlRepository,
+            UpdateChannel.StableOfficial => FirmwareUpdateService.Repository,
+            _ => throw new ArgumentOutOfRangeException(nameof(channel)),
+        };
 
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         var name = root.TryGetProperty("name", out var n) && n.GetString() is { Length: > 0 } text ? text : tag;
+        if (channel == UpdateChannel.StableIL && !TryParseIlTag(tag, out _))
+            throw new InvalidOperationException(string.Format(Strings.Update_ReleaseNoVersion, tag));
         var shown = TryParse(tag, out _, out _) ? tag : VersionInText().Match(name) is { Success: true } m ? "v" + m.Groups[1].Value : tag;
         if (!TryParse(shown, out var version, out var build))
             throw new InvalidOperationException(string.Format(Strings.Update_ReleaseNoVersion, tag));
@@ -124,8 +126,18 @@ public static partial class AppUpdateService
         return new AppRelease(
             version, build, shown, name,
             root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
-            root.GetProperty("html_url").GetString() ?? $"https://github.com/{FirmwareUpdateService.Repository}/releases")
-        { Installers = AppInstallerDownload.ReadAssets(root) };
+            root.GetProperty("html_url").GetString() ?? $"https://github.com/{repository}/releases")
+        { Installers = AppInstallerDownload.ReadAssets(root, repository) };
+    }
+
+    internal static bool TryParseIlTag(string tag, out Version version)
+    {
+        version = new Version();
+        if (!tag.StartsWith("il-v", StringComparison.Ordinal)
+            || !Version.TryParse(tag[4..], out var parsed) || parsed.Build < 0 || parsed.Revision >= 0)
+            return false;
+        version = parsed;
+        return true;
     }
 
     private static int Compare(Version a, int aBuild, Version b, int bBuild) =>

@@ -25,11 +25,11 @@ public sealed record UpdateChannelOption(UpdateChannel Channel, string Name)
 
 /// <summary>
 /// Checks GitHub for a newer ChameLab quietly at startup and every few hours after, and on demand
-/// from Settings; a newer release shows up in the top bar and opens the website download section.
+/// from Settings; a newer release shows up in the top bar and opens its installer or release page.
 /// </summary>
 public sealed class AppUpdateViewModel : ViewModelBase
 {
-    /// <summary>How often the quiet check repeats; dev builds land with every push to main.</summary>
+    /// <summary>How often the quiet check repeats.</summary>
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
 
     private AppUpdateState _state;
@@ -40,7 +40,7 @@ public sealed class AppUpdateViewModel : ViewModelBase
     public AppUpdateViewModel()
     {
         CheckCommand = ReactiveCommand.CreateFromTask(() => CheckAsync(quiet: false));
-        OpenDownloadCommand = ReactiveCommand.CreateFromTask(OpenDownloadAsync);
+        OpenDownloadCommand = ReactiveCommand.CreateFromTask(() => OpenDownloadAsync(Latest));
         InstallCommand = ReactiveCommand.Create(() =>
         {
             try { DesktopInstallation.OpenSetup?.Invoke(); }
@@ -70,8 +70,8 @@ public sealed class AppUpdateViewModel : ViewModelBase
     /// <summary>Read afresh when the views are rebuilt for a new language.</summary>
     public IReadOnlyList<UpdateChannelOption> Channels =>
     [
-        new(UpdateChannel.Stable, Strings.Settings_UpdateChannelStable),
-        new(UpdateChannel.Dev, Strings.Settings_UpdateChannelDev),
+        new(UpdateChannel.StableIL, Strings.Settings_UpdateChannelStable),
+        new(UpdateChannel.StableOfficial, Strings.Settings_UpdateChannelOfficial),
     ];
 
     /// <summary>Which releases to offer; remembered, and checked right away when it changes.</summary>
@@ -83,6 +83,9 @@ public sealed class AppUpdateViewModel : ViewModelBase
             if (value is null || value.Channel == _channel.Channel) return;
             this.RaiseAndSetIfChanged(ref _channel, value);
             AppUpdateService.Channel = value.Channel;
+            Latest = null;
+            State = AppUpdateState.Checking;
+            Message = Strings.Update_Checking;
             _ = CheckAsync(quiet: false);
         }
     }
@@ -144,6 +147,7 @@ public sealed class AppUpdateViewModel : ViewModelBase
         try
         {
             var latest = await AppUpdateService.GetLatestAsync(channel);
+            if (channel != _channel.Channel) return;
             Latest = latest;
             if (AppUpdateService.IsNewer(latest))
             {
@@ -158,7 +162,7 @@ public sealed class AppUpdateViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            if (!quiet || State != AppUpdateState.Available)
+            if (channel == _channel.Channel && (!quiet || State != AppUpdateState.Available))
             {
                 State = AppUpdateState.Failed;
                 Message = string.Format(Strings.Update_CheckFailed, ex.Message);
@@ -167,22 +171,31 @@ public sealed class AppUpdateViewModel : ViewModelBase
         finally
         {
             _running = false;
+            if (channel != _channel.Channel) await CheckAsync(quiet: false);
         }
-        // The channel changed while this check ran: its answer is for the other one.
-        if (channel != _channel.Channel) await CheckAsync(quiet: false);
     }
 
-    private async Task OpenDownloadAsync()
+    internal async Task OpenDownloadAsync(AppRelease? release)
     {
-        if (Latest is { } release && DesktopInstallation.UpdateAsync is { } update)
+        if (release is not null && (DesktopInstallation.UpdateAsync ?? DesktopInstallation.OpenUpdateInstallerAsync) is { } update)
         {
-            try { await update(release); }
-            catch (Exception ex) { Message = string.Format(Strings.Update_CheckFailed, ex.Message); }
+            var channel = _channel.Channel;
+            try
+            {
+                Message = Strings.Setup_Downloading;
+                await update(release);
+                if (channel == _channel.Channel && (Latest is null || ReferenceEquals(Latest, release)))
+                    Message = string.Format(Strings.Update_AppAvailable, release.Tag);
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLog.Record("Opening update installer failed", ex);
+                if (channel == _channel.Channel && (Latest is null || ReferenceEquals(Latest, release)))
+                    Message = string.Format(Strings.Setup_Failed, ex.Message);
+            }
             return;
         }
-        var url = Latest?.IsDevelopment == true
-            ? "https://m0n5ter.github.io/ChameLab/download/#dev"
-            : "https://m0n5ter.github.io/ChameLab/download/#stable";
+        var url = release?.PageUrl ?? $"https://github.com/{(_channel.Channel == UpdateChannel.StableIL ? AppUpdateService.IlRepository : FirmwareUpdateService.Repository)}/releases";
         try
         {
             if (StorageService.TopLevelAccessor?.Invoke()?.Launcher is { } launcher)

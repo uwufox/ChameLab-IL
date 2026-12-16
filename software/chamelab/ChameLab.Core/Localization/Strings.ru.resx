@@ -3583,13 +3583,13 @@
     <value>Канал обновлений</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>Стабильные релизы или тестовые сборки с последними изменениями</value>
+    <value>Официальное обновление может заменить функции IL.</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
-    <value>Стабильный</value>
+    <value>Stable IL</value>
   </data>
-  <data name="Settings_UpdateChannelDev" xml:space="preserve">
-    <value>Разработка</value>
+  <data name="Settings_UpdateChannelOfficial" xml:space="preserve">
+    <value>Stable official</value>
   </data>
   <data name="Dictionaries_Type" xml:space="preserve">
     <value>Тип словаря</value>
@@ -5038,10 +5038,10 @@ B - импортируемый объект</value>
     <value>Пароль EM4305</value>
   </data>
   <data name="Setup_Title" xml:space="preserve">
-    <value>Добро пожаловать в ChameLab</value>
+    <value>Добро пожаловать в ChameLab IL</value>
   </data>
   <data name="Setup_Choose" xml:space="preserve">
-    <value>Запустите ChameLab или установите для удобного обновления и запуска из меню приложений.</value>
+    <value>Запустите ChameLab IL или установите для удобного обновления и запуска из меню приложений.</value>
   </data>
   <data name="Setup_Run" xml:space="preserve">
     <value>Просто запустить</value>
@@ -5101,7 +5101,7 @@ B - импортируемый объект</value>
     <value>Закройте ChameLab, включая значок в трее, и повторите попытку.</value>
   </data>
   <data name="Setup_Versions" xml:space="preserve">
-    <value>Приложение {0} · Прошивка {1}</value>
+    <value>ChameLab IL {0} · Прошивка {1}</value>
   </data>
   <data name="Setup_Description" xml:space="preserve">
     <value>Открытый набор инструментов для ChameleonUltra и ChameleonLite: чтение, эмуляция и управление RFID/NFC-картами.</value>

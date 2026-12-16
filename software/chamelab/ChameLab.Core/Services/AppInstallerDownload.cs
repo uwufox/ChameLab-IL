@@ -18,7 +18,7 @@ public static class AppInstallerDownload
     private const long MaxSize = 1024L * 1024 * 1024;
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
 
-    internal static IReadOnlyList<AppInstallerAsset> ReadAssets(JsonElement release)
+    internal static IReadOnlyList<AppInstallerAsset> ReadAssets(JsonElement release, string repository)
     {
         var result = new List<AppInstallerAsset>();
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return result;
@@ -27,7 +27,7 @@ public static class AppInstallerDownload
             var name = asset.GetProperty("name").GetString() ?? "";
             if (!name.StartsWith("chamelab-", StringComparison.Ordinal)
                 || !Uri.TryCreate(asset.GetProperty("browser_download_url").GetString(), UriKind.Absolute, out var url)
-                || !IsReleaseUrl(url)
+                || !IsReleaseUrl(url, repository)
                 || !asset.TryGetProperty("size", out var sizeValue) || !sizeValue.TryGetInt64(out var size)
                 || size is <= 0 or > MaxSize) continue;
             var digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
@@ -39,15 +39,16 @@ public static class AppInstallerDownload
         return result;
     }
 
-    private static bool IsReleaseUrl(Uri url) => url.Scheme == Uri.UriSchemeHttps
+    private static bool IsReleaseUrl(Uri url, string repository) => url.Scheme == Uri.UriSchemeHttps
         && url.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
         && url.IsDefaultPort && string.IsNullOrEmpty(url.UserInfo)
-        && url.AbsolutePath.StartsWith("/" + FirmwareUpdateService.Repository + "/releases/download/", StringComparison.Ordinal);
+        && url.AbsolutePath.StartsWith("/" + repository + "/releases/download/", StringComparison.Ordinal);
 
     /// <summary>The exact version and platform are required; never substitute an unrelated asset.</summary>
     public static AppInstallerAsset? Select(AppRelease release, string rid, string format)
     {
-        var name = $"chamelab-{release.Tag.TrimStart('v')}-{rid}{format}";
+        var version = release.Tag.StartsWith("il-v", StringComparison.Ordinal) ? release.Tag[4..] : release.Tag.TrimStart('v');
+        var name = $"chamelab-{version}-{rid}{format}";
         foreach (var asset in release.Installers)
             if (asset.Name.Equals(name, StringComparison.Ordinal)) return asset;
         return null;
@@ -58,7 +59,8 @@ public static class AppInstallerDownload
 
     internal static async Task<string> DownloadAsync(HttpClient http, AppInstallerAsset asset, string directory, IProgress<double>? progress, CancellationToken ct)
     {
-        if (!IsReleaseUrl(asset.Url) || Path.GetFileName(asset.Name) != asset.Name || asset.Size is <= 0 or > MaxSize)
+        if ((!IsReleaseUrl(asset.Url, FirmwareUpdateService.Repository) && !IsReleaseUrl(asset.Url, AppUpdateService.IlRepository))
+            || Path.GetFileName(asset.Name) != asset.Name || asset.Size is <= 0 or > MaxSize)
             throw new InvalidDataException(Strings.Setup_InvalidPackage);
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, asset.Name);

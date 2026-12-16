@@ -240,7 +240,7 @@ internal static class DesktopSetup
             File.WriteAllText(plan, new JsonObject
             {
                 ["pid"] = parent.Id, ["started"] = parent.StartTime.ToUniversalTime().Ticks,
-                ["target"] = target, ["ready"] = ready, ["version"] = release.Tag.TrimStart('v'),
+                ["target"] = target, ["ready"] = ready, ["version"] = release.Version.ToString(),
                 ["name"] = asset.Name, ["url"] = asset.Url.AbsoluteUri, ["size"] = asset.Size, ["sha256"] = asset.Sha256,
             }.ToJsonString());
             using var process = Start(helper, ["--chamelab-update-plan", plan]);
@@ -263,6 +263,13 @@ internal static class DesktopSetup
             App.QuitDesktopForUpdate();
         }
         finally { _updating = false; }
+    }
+
+    internal static async Task OpenUpdateInstallerAsync(AppRelease release)
+    {
+        var asset = SelectAsset(release);
+        var path = await AppInstallerDownload.DownloadAsync(asset, WorkDirectory(), null, CancellationToken.None);
+        using var process = Start(path, ["--setup"]);
     }
 
     internal static async Task<string> UnwrapDownloadAsync(string package, string directory, CancellationToken ct)

@@ -7,6 +7,7 @@ namespace ChameLab.Services;
 public static class DesktopInstallation
 {
     public static Func<AppRelease, Task>? UpdateAsync { get; set; }
+    public static Func<AppRelease, Task>? OpenUpdateInstallerAsync { get; set; }
     public static Action? OpenSetup { get; set; }
     public static Action? Uninstall { get; set; }
     public static bool IsInstalled => UpdateAsync is not null;

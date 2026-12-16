@@ -39,7 +39,7 @@ internal sealed class SetupWindow : Window
 
     internal SetupWindow()
     {
-        Title = "ChameLab";
+        Title = "ChameLab IL";
         Width = 640;
         Height = 460;
         CanResize = false;

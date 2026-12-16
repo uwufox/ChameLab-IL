@@ -8,11 +8,12 @@ using System.Threading.Tasks;
 namespace ChameLab.Services;
 
 /// <summary>
-/// The published releases, read from the <c>version.json</c> the website carries: GitHub Pages
+/// Official releases are read from the <c>version.json</c> the website carries: GitHub Pages
 /// has no rate limit, unlike the GitHub API (60 requests/hour per address without a token, which
 /// a shared mobile or office address exhausts for everyone behind it). The manifest keeps the
 /// GitHub release JSON's shape, so the readers parse both the same way. When the manifest cannot
-/// be read at all (the website is down), the GitHub API is the fallback.
+/// be read at all (the website is down), the GitHub API is the fallback. IL releases use the
+/// fork's GitHub API directly.
 /// </summary>
 internal static class ReleaseFeed
 {
@@ -49,6 +50,38 @@ internal static class ReleaseFeed
             // The website is unreachable or serves a broken manifest: ask GitHub directly.
         }
         return await GetApiReleaseAsync(which, ct);
+    }
+
+    /// <summary>The highest stable IL-tagged release, ignoring other branches' tags and prereleases.</summary>
+    public static Task<JsonDocument?> GetIlReleaseAsync(CancellationToken ct) => GetIlReleaseAsync(Http, ct);
+
+    internal static async Task<JsonDocument?> GetIlReleaseAsync(HttpClient http, CancellationToken ct)
+    {
+        JsonElement? latest = null;
+        Version? latestVersion = null;
+        for (var page = 1; ; page++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"https://api.github.com/repos/{AppUpdateService.IlRepository}/releases?per_page=100&page={page}");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await http.SendAsync(request, ct);
+            response.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                throw new JsonException("Invalid GitHub releases response.");
+            var count = 0;
+            foreach (var release in doc.RootElement.EnumerateArray())
+            {
+                count++;
+                if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()
+                    || !AppUpdateService.TryParseIlTag(release.GetProperty("tag_name").GetString() ?? "", out var version)
+                    || latestVersion is not null && version <= latestVersion) continue;
+                latest = release.Clone();
+                latestVersion = version;
+            }
+            if (count < 100) break;
+        }
+        return latest is { } result ? JsonDocument.Parse(result.GetRawText()) : null;
     }
 
     /// <summary>The GitHub API fallback: rate-limited, so it only runs when the manifest did not.</summary>

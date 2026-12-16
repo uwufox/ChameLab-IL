@@ -1,12 +1,10 @@
 name: IL build and release
 
 on:
-  push:
-    tags:
-      - 'il-v*'
+  workflow_dispatch:
 
 concurrency:
-  group: il-release-${{ github.ref }}
+  group: il-release
   cancel-in-progress: false
 
 permissions:
@@ -17,7 +15,7 @@ jobs:
     name: Validate IL release version
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
@@ -43,8 +41,8 @@ jobs:
             exit 1
           fi
           tag="il-v$version"
-          [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME == "$tag" ]] || {
-            echo "::error::Release tag must be $tag"
+          [[ $GITHUB_REF_TYPE == branch && $GITHUB_REF_NAME == IL ]] || {
+            echo "::error::Select the IL branch when starting the release workflow"
             exit 1
           }
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/IL; then
@@ -56,21 +54,32 @@ jobs:
             echo "::error::Tag $tag points to a different commit"
             exit 1
           fi
-          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>&1); then
-            if ! jq -e 'type == "object" and (.draft | type == "boolean")' <<< "$release" >/dev/null; then
-              echo "::error::Unexpected response while checking existing release for $tag; expected a JSON object with a boolean draft field"
-              exit 1
-            fi
+          if ! releases=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" 2>&1); then
+            echo "::error::Failed to check existing releases for $tag"
+            echo "$releases"
+            exit 1
+          fi
+          if ! jq -e 'type == "array" and all(.[]; type == "array" and all(.[]; type == "object" and (.tag_name | type == "string") and (.draft | type == "boolean")))' <<< "$releases" >/dev/null; then
+            echo "::error::Unexpected response while checking existing releases for $tag"
+            exit 1
+          fi
+          matches=$(jq -c --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]' <<< "$releases")
+          if [[ $(jq 'length' <<< "$matches") -gt 1 ]]; then
+            echo "::error::Multiple releases exist for $tag; resolve them before retrying"
+            exit 1
+          fi
+          release=$(jq -c '.[0] // empty' <<< "$matches")
+          if [[ -n $release ]]; then
             if [[ $(jq -r '.draft' <<< "$release") == false ]]; then
               echo "::error::A published release already exists for $tag; refusing to replace it"
               exit 1
             fi
-          elif [[ $release == *"HTTP 404"* ]]; then
-            echo "No existing release found for $tag. Continuing."
+            if [[ -z $tag_commit && $(jq -r '.target_commitish // ""' <<< "$release") != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing draft $tag does not target this commit; remove it before retrying"
+              exit 1
+            fi
           else
-            echo "::error::Failed to check existing release for $tag"
-            echo "$release"
-            exit 1
+            echo "No existing release found for $tag. Continuing."
           fi
           firmware_version=$(tr -d '\r\n' < firmware/VERSION)
           echo "version=$version" >> "$GITHUB_OUTPUT"
