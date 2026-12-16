@@ -394,8 +394,8 @@ public sealed class EmulatorCaptureViewModel : PageViewModelBase
         {
             var added = await _dictionaries.AppendKeysAsync(dictionary.Id, _keys);
             var name = string.IsNullOrWhiteSpace(dictionary.Name) ? Strings.Common_Untitled : dictionary.Name;
-            if (added == 0) { Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, name)); return; }
-            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), name));
+            if (added == 0) { Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, PrivateDictionaryName(name))); return; }
+            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), PrivateDictionaryName(name)));
         }
         catch (Exception ex) { ReportError(ex.Message); }
     }
@@ -408,7 +408,7 @@ public sealed class EmulatorCaptureViewModel : PageViewModelBase
             var basis = $"{string.Format(Strings.Slots_SlotN, _slot)} · {(IsMifare ? "mfkey32" : "NTAG")}";
             var name = await _dictionaries.FreeNameAsync(basis);
             await _dictionaries.AddAsync(new KeyDictionary { Name = name, Keys = _keys.Select(k => k.ToArray()).ToList() });
-            Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, _keys.Count), name));
+            Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, _keys.Count), PrivateDictionaryName(name)));
         }
         catch (Exception ex) { ReportError(ex.Message); }
     }
@@ -418,7 +418,7 @@ public sealed class EmulatorCaptureViewModel : PageViewModelBase
         if (KeysText is not { } text) return;
         var name = await StorageService.SaveAsync(Strings.Cards_ExportKeysTitle,
             $"slot-{_slot}-{(IsMifare ? "mfkey32" : "ntag")}.dic", Encoding.UTF8.GetBytes(text), "dic");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     public void NotifyKeysCopied() => Notify(string.Format(Strings.Cards_KeysCopied, Loc.Plural(Strings.Plural_Keys, _keys.Count)));

@@ -932,7 +932,7 @@ public sealed class SlotEditorViewModel : PageViewModelBase
             // The nickname was already saved to the device, even if the library write failed.
             await OnUiAsync(() => side.Renamed(nick, card));
         }
-        Notify(string.Format(Strings.Slots_SavedToCards, card.Name));
+        Notify(string.Format(Strings.Slots_SavedToCards, PrivateCardName(card.Name)));
     });
 
     private Task UpdateSavedAsync(SlotSideViewModel side) => RunAsync(async () =>
@@ -948,7 +948,7 @@ public sealed class SlotEditorViewModel : PageViewModelBase
         updated.Color = saved.Color;
         await _library.UpdateAsync(updated);
         PostToUi(side.OnLibraryChanged);
-        Notify(string.Format(Strings.Slots_UpdatedSaved, saved.Name));
+        Notify(string.Format(Strings.Slots_UpdatedSaved, PrivateCardName(saved.Name)));
     });
 
     private Task CompareAsync(SlotSideViewModel side) => RunAsync(async () =>

@@ -459,7 +459,8 @@
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,0,0,0" IsVisible="{Binding !Privacy.HideAllUids}">
             <TextBlock Text="{x:Static loc:Strings.Privacy_CardUids}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideCardUids}" />
+            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideCardUids}"
+                          IsEnabled="{Binding !Privacy.HideDumps}" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Text="{x:Static loc:Strings.Privacy_FolderNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -468,6 +469,10 @@
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Text="{x:Static loc:Strings.Privacy_DictionaryNames}" VerticalAlignment="Center" TextWrapping="Wrap" />
             <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideDictionaryNames}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Text="{x:Static loc:Strings.Privacy_Dumps}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Privacy.HideDumps}" />
           </Grid>
         </StackPanel>
       </Border>

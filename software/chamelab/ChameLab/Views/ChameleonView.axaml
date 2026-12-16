@@ -143,8 +143,9 @@
                     <Button Classes="slot" MinWidth="0" MinHeight="0"
                             PointerCaptureLost="OnSlotCaptureLost" Click="OnSlotClick">
                       <ToolTip.Tip>
-                        <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
-                          <Binding Path="Summary" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                        <MultiBinding Converter="{x:Static c:SlotSummaryPrivacyConverter.Instance}">
+                          <Binding /><Binding Path="Summary" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                          <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
                         </MultiBinding>
                       </ToolTip.Tip>
                       <Viewbox Classes="slotbadge" Width="46">
@@ -197,8 +198,9 @@
                     <TextBlock>
                       <Run FontWeight="Bold">
                         <Run.Text>
-                          <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
-                            <Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                          <MultiBinding Converter="{x:Static c:SlotLfNamesPrivacyConverter.Instance}">
+                            <Binding /><Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                            <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
                           </MultiBinding>
                         </Run.Text>
                       </Run>

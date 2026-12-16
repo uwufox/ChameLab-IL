@@ -18,7 +18,11 @@
     <Border Grid.Row="0" Grid.RowSpan="3" Classes="savebar dialog" IsVisible="{Binding IsConfirmingLeave}">
       <StackPanel Spacing="14">
         <c:DialogHeader Title="{x:Static loc:Strings.Common_Save}" Icon="{StaticResource Icon.save}" />
-        <TextBlock Text="{Binding LeaveText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+          <TextBlock.Text><MultiBinding Converter="{x:Static c:EmbeddedPrivacyConverter.Instance}">
+            <Binding Path="LeaveText" /><Binding Path="Selected.Name" /><Binding Path="Privacy.HideCardNames" /><Binding Path="Privacy.HideCardUidsEffective" />
+          </MultiBinding></TextBlock.Text>
+        </TextBlock>
         <TextBlock Text="{Binding SaveError}" Classes="danger" TextWrapping="Wrap"
                    IsVisible="{Binding SaveError, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <!-- Short of room, Cancel gives up its label first, then Discard; Save keeps it longest. -->
@@ -60,7 +64,11 @@
       </Border.IsVisible>
       <StackPanel Spacing="14">
         <c:DialogHeader Title="{x:Static loc:Strings.Common_Update}" Icon="{StaticResource Icon.upload}" />
-        <TextBlock Text="{Binding SlotUpdateText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+          <TextBlock.Text><MultiBinding Converter="{x:Static c:EmbeddedPrivacyConverter.Instance}">
+            <Binding Path="SlotUpdateText" /><Binding Path="SlotUpdateCardName" /><Binding Path="Privacy.HideCardNames" /><Binding Path="Privacy.HideCardUidsEffective" />
+          </MultiBinding></TextBlock.Text>
+        </TextBlock>
         <c:ActionRow HorizontalAlignment="Right">
           <Button Command="{Binding SkipSlotUpdateCommand}" b:DialogKeys.IsCancel="True"
                   ToolTip.Tip="{x:Static loc:Strings.Cards_KeepTheOldVersionInThe}"

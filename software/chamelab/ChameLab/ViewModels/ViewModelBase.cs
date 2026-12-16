@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Threading;
+using ChameLab.Controls;
 using ChameLab.Services;
 using ReactiveUI;
 
@@ -12,6 +13,24 @@ namespace ChameLab.ViewModels;
 public abstract class ViewModelBase : ReactiveObject
 {
     public PrivacySettings Privacy => PrivacySettings.Instance;
+
+    protected static string? PrivateCardName(string? value) =>
+        PrivacyTextBlock.Mask(value, PrivacySettings.Instance.HideCardNames, PrivacySettings.Instance.HideCardUidsEffective);
+
+    protected static string? PrivateDictionaryName(string? value) =>
+        PrivacyTextBlock.Mask(value, PrivacySettings.Instance.HideDictionaryNames, PrivacySettings.Instance.HideAllUids);
+
+    protected static string? PrivateFolderName(string? value) =>
+        PrivacyTextBlock.Mask(value, PrivacySettings.Instance.HideFolderNames, PrivacySettings.Instance.HideAllUids);
+
+    protected static string? PrivateCardUid(string? value) =>
+        PrivacyTextBlock.Mask(value, PrivacySettings.Instance.HideCardUidsEffective, false);
+
+    protected static string? PrivateFileName(string? value) =>
+        PrivacyTextBlock.Mask(value,
+            PrivacySettings.Instance.HideCardNames || PrivacySettings.Instance.HideDictionaryNames
+            || PrivacySettings.Instance.HideFolderNames,
+            PrivacySettings.Instance.HideCardUidsEffective);
 
     /// <summary>
     /// True only in headless unit tests (no Avalonia application shell and not Browser WASM).

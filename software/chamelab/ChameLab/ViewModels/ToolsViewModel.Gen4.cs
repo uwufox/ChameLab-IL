@@ -92,6 +92,7 @@ public sealed partial class ToolsViewModel
 
     public bool IsGen4Unsupported => IsGen4Supported == false;
     public bool Gen4HasConfig => _gen4Config is not null;
+    public Gen4Configuration? Gen4Config => _gen4Config;
 
     public string Gen4Password
     {
@@ -176,8 +177,28 @@ public sealed partial class ToolsViewModel
     public string Gen4BlockAddress
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            if (field == value) return;
+            this.RaiseAndSetIfChanged(ref field, value);
+            AdvanceGen4BlockRevision();
+        }
     } = "00";
+
+    public int Gen4MemoryRevision { get; private set; }
+    public int Gen4BlockRevision { get; private set; }
+
+    private void AdvanceGen4MemoryRevision()
+    {
+        Gen4MemoryRevision++;
+        this.RaisePropertyChanged(nameof(Gen4MemoryRevision));
+    }
+
+    private void AdvanceGen4BlockRevision()
+    {
+        Gen4BlockRevision++;
+        this.RaisePropertyChanged(nameof(Gen4BlockRevision));
+    }
 
     public string Gen4BlockData
     {
@@ -282,6 +303,7 @@ public sealed partial class ToolsViewModel
         set
         {
             if (value is null || value.Value == _gen4MemoryTargetIndex) return;
+            AdvanceGen4MemoryRevision();
             _gen4MemoryTargetIndex = value.Value;
             Gen4MemoryData = string.Empty;
             this.RaisePropertyChanged();
@@ -295,6 +317,7 @@ public sealed partial class ToolsViewModel
         set
         {
             if (value is null || value.Value == _gen4PackPage) return;
+            AdvanceGen4MemoryRevision();
             _gen4PackPage = value.Value;
             Gen4MemoryData = string.Empty;
             this.RaisePropertyChanged();
@@ -482,7 +505,11 @@ public sealed partial class ToolsViewModel
         await RunGen4Async(password, async client =>
         {
             var data = await client.ReadMemoryAsync(setting.Address, setting.Length, setting.Stride);
-            Dispatcher.UIThread.Post(() => Gen4MemoryData = Gen4Client.ToSpacedHex(data));
+            Dispatcher.UIThread.Post(() =>
+            {
+                AdvanceGen4MemoryRevision();
+                Gen4MemoryData = Gen4Client.ToSpacedHex(data);
+            });
         });
     }
 
@@ -529,7 +556,11 @@ public sealed partial class ToolsViewModel
         await RunGen4Async(password, async client =>
         {
             var data = await client.ReadBlockAsync(block);
-            Dispatcher.UIThread.Post(() => Gen4BlockData = Gen4Client.ToSpacedHex(data));
+            Dispatcher.UIThread.Post(() =>
+            {
+                AdvanceGen4BlockRevision();
+                Gen4BlockData = Gen4Client.ToSpacedHex(data);
+            });
         });
     }
 
@@ -623,6 +654,7 @@ public sealed partial class ToolsViewModel
         }
         RebuildGen4Options();
         this.RaisePropertyChanged(nameof(Gen4HasConfig));
+        this.RaisePropertyChanged(nameof(Gen4Config));
         this.RaisePropertyChanged(nameof(Gen4NewPasswordError));
         this.RaisePropertyChanged(nameof(Gen4AtsError));
         this.RaisePropertyChanged(nameof(Gen4AtqaError));

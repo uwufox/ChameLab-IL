@@ -221,9 +221,11 @@
                 </MultiBinding>
               </ToolTip.Tip>
             </c:PrivacyTextBlock>
+            <c:PrivacyShield Hide="{Binding Privacy.HideFolderNames}" RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
             <TextBox Classes="titlebox foldertitle" Text="{Binding FolderTree.FolderRenameText}" MaxLength="64"
                      IsVisible="{Binding FolderTree.IsRenamingFolder}" b:FocusOnShow.IsEnabled="True"
                      KeyDown="OnFolderTitleKeyDown" LostFocus="OnFolderTitleLostFocus" />
+            </c:PrivacyShield>
           </Panel>
           <TextBlock Classes="caption" Text="{Binding CountText}" />
         </StackPanel>
@@ -249,8 +251,10 @@
                                     Data="{StaticResource Icon.cards}" IsVisible="{Binding IsRoot}" />
                           <PathIcon Grid.Column="0" Width="16" Height="16" Opacity="0.75" VerticalAlignment="Center"
                                     Data="{StaticResource Icon.folder}" IsVisible="{Binding !IsRoot}" />
-                          <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" Padding="0,0,0,5"
-                                     TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
+                          <c:PrivacyTextBlock Grid.Column="1" Value="{Binding Label}" HideValue="{Binding $parent[UserControl].((vm:CardsViewModel)DataContext).Privacy.HideFolderNames}"
+                                              CanHideValue="{Binding !IsRoot}" HideUid="{Binding $parent[UserControl].((vm:CardsViewModel)DataContext).Privacy.HideAllUids}"
+                                              VerticalAlignment="Center" Padding="0,0,0,5"
+                                              TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
                         </Grid>
                       </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -439,11 +443,14 @@
               </Button.Flyout>
             </Button>
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
-              <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Cards_CardName}" />
-              <TextBlock Text="{Binding FormSource}" Classes="caption" TextWrapping="Wrap"
-                         IsVisible="{Binding IsEditingNew}" />
-              <TextBlock Text="{Binding Selected?.Summary}" Classes="caption" TextWrapping="Wrap"
-                         IsVisible="{Binding IsCardOpen}" />
+              <c:PrivacyShield Hide="{Binding Privacy.HideCardNames}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+                <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Cards_CardName}" />
+              </c:PrivacyShield>
+              <c:PrivacyTextBlock Value="{Binding FormSource}" HideUid="{Binding Privacy.HideCardUidsEffective}"
+                                  Classes="caption" TextWrapping="Wrap" IsVisible="{Binding IsEditingNew}" />
+              <c:PrivacyTextBlock Value="{Binding Selected?.Summary}" KnownUid="{Binding Selected?.UidHex}"
+                                  HideUid="{Binding Privacy.HideCardUidsEffective}" Classes="caption" TextWrapping="Wrap"
+                                  IsVisible="{Binding IsCardOpen}" />
             </StackPanel>
           </Grid>
 
@@ -520,8 +527,13 @@
                           <ControlTemplate>
                             <Border Name="PART_Row" Width="260" Margin="4,0" Padding="8,3" CornerRadius="6"
                                     Background="Transparent" x:DataType="vm:KeysTargetViewModel">
-                              <c:DictionaryRow Color="{Binding Item.ColorBrush}" Title="{Binding Item.Name}"
-                                               Count="{Binding Item.DictionarySummary.KeyCount}" />
+                              <c:DictionaryRow Color="{Binding Item.ColorBrush}" Count="{Binding Item.DictionarySummary.KeyCount}">
+                                <c:DictionaryRow.Title>
+                                  <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                                    <Binding Path="Item.Name" /><Binding Path="Item.Privacy.HideDictionaryNames" /><Binding Path="Item.Privacy.HideAllUids" />
+                                  </MultiBinding>
+                                </c:DictionaryRow.Title>
+                              </c:DictionaryRow>
                             </Border>
                           </ControlTemplate>
                         </Setter>
@@ -548,8 +560,10 @@
             <Button IsVisible="{Binding IsCardOpen}" ToolTip.Tip="{x:Static loc:Strings.Cards_MoveThisCardToAFolder}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Data="{StaticResource Icon.folder}" />
-                <TextBlock Text="{Binding CardFolderLabel}" VerticalAlignment="Center"
-                           MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                <c:PrivacyTextBlock Value="{Binding CardFolderLabel}" HideValue="{Binding Privacy.HideFolderNames}"
+                                    HideUid="{Binding Privacy.HideAllUids}"
+                                    CanHideValue="{Binding Selected?.Folder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
@@ -842,9 +856,11 @@
                         <Grid ColumnDefinitions="8,*,Auto" ColumnSpacing="14">
                           <Border Grid.Column="0" Background="{Binding ColorBrush}" />
                           <StackPanel Grid.Column="1" Margin="0,10" Spacing="0">
-                            <c:Marquee><TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" /></c:Marquee>
-                            <TextBlock Text="{Binding Summary}" Classes="caption" TextWrapping="NoWrap"
-                                       TextTrimming="CharacterEllipsis" />
+                            <c:Marquee><c:PrivacyTextBlock Value="{Binding Name}" HideValue="{Binding Privacy.HideCardNames}"
+                                                            HideUid="{Binding Privacy.HideCardUidsEffective}" FontWeight="SemiBold" FontSize="15" /></c:Marquee>
+                            <c:PrivacyTextBlock Value="{Binding Summary}" KnownUid="{Binding UidHex}"
+                                                HideUid="{Binding Privacy.HideCardUidsEffective}" Classes="caption" TextWrapping="NoWrap"
+                                                TextTrimming="CharacterEllipsis" />
                           </StackPanel>
                           <PathIcon Grid.Column="2" Data="{StaticResource Icon.edit}" Width="16" Height="16" Opacity="0.6"
                                     VerticalAlignment="Center" />
@@ -887,7 +903,9 @@
                   <TextBlock Text="{Binding Form?.UidLabel}" Classes="caption" />
                   <!-- The dice fills in a random UID / ID valid for the type. -->
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                    <c:HexBox Text="{Binding Form?.Uid}" ByteLengths="{Binding Form?.UidLengths}" PlaceholderText="{Binding Form?.UidHint}" FixedLength="True" VerticalAlignment="Center" />
+                    <c:PrivacyShield Hide="{Binding Privacy.HideCardUidsEffective}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+                      <c:HexBox Text="{Binding Form?.Uid}" ByteLengths="{Binding Form?.UidLengths}" PlaceholderText="{Binding Form?.UidHint}" FixedLength="True" VerticalAlignment="Center" />
+                    </c:PrivacyShield>
                     <Button Grid.Column="1" Classes="icon" VerticalAlignment="Center" Margin="0,-4"
                             Command="{Binding Form?.GenerateUidCommand}"
                             IsVisible="{Binding Form?.CanGenerateUid, TargetNullValue=False}"
@@ -903,11 +921,15 @@
                           IsVisible="{Binding Form?.IsPyramid, TargetNullValue=False}">
                 <StackPanel Spacing="4">
                   <TextBlock Text="{x:Static loc:Strings.Cards_FacilityCode0255}" Classes="caption" />
-                  <TextBox Text="{Binding Form?.PyramidFacility}" PlaceholderText="{x:Static loc:Strings.Cards_26BitFormat}" />
+                  <c:PrivacyShield Hide="{Binding Privacy.HideCardUidsEffective}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+                    <TextBox Text="{Binding Form?.PyramidFacility}" PlaceholderText="{x:Static loc:Strings.Cards_26BitFormat}" />
+                  </c:PrivacyShield>
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="{x:Static loc:Strings.Cards_CardNumber065535}" Classes="caption" />
-                  <TextBox Text="{Binding Form?.PyramidCard}" PlaceholderText="{x:Static loc:Strings.Cards_26BitFormat}" />
+                  <c:PrivacyShield Hide="{Binding Privacy.HideCardUidsEffective}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+                    <TextBox Text="{Binding Form?.PyramidCard}" PlaceholderText="{x:Static loc:Strings.Cards_26BitFormat}" />
+                  </c:PrivacyShield>
                 </StackPanel>
               </c:FlowGrid>
 
@@ -923,12 +945,15 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ScanResultRow">
+                    <c:PrivacyShield Hide="{Binding $parent[UserControl].((vm:CardsViewModel)DataContext).Privacy.HideCardUidsEffective}"
+                                     RevealScope="{Binding $parent[UserControl].((vm:CardsViewModel)DataContext).Form.ContentRevision}">
                     <Button Classes="copycell" b:CopyToClipboard.Text="{Binding Value}" ToolTip.Tip="{x:Static loc:Strings.Cards_ClickToCopy}">
                       <StackPanel Spacing="2">
                         <TextBlock Text="{Binding Field}" Classes="caption" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Value}" Classes="mono" FontSize="14" TextWrapping="Wrap" />
                       </StackPanel>
                     </Button>
+                    </c:PrivacyShield>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -981,6 +1006,7 @@
 
           <!-- Memory dump / continuation for scanned, saved, imported and manual cards. -->
           <Border x:Name="MemoryCard" Classes="card" IsVisible="{Binding ShowMemoryEditor}">
+            <c:PrivacyShield Hide="{Binding Privacy.HideDumps}" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
             <StackPanel Spacing="12">
               <StackPanel Spacing="2">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -1367,6 +1393,7 @@
                 </Panel>
               </StackPanel>
             </StackPanel>
+            </c:PrivacyShield>
           </Border>
 
           <!-- ===================== Password protection (Ultralight EV1 / NTAG21x) ===================== -->
@@ -1641,8 +1668,15 @@
           <c:DialogHeader Title="{x:Static loc:Strings.Qr_ShareHeader}" Icon="{StaticResource Icon.qrcode}" />
           <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding QrHint}" />
-            <c:QrCodeView Grid.Row="1" Text="{Binding QrText}" HorizontalAlignment="Center" Cursor="Hand"
-                    b:CopyToClipboard.Text="{Binding QrText}" />
+            <c:PrivacyShield Grid.Row="1" HorizontalAlignment="Center" RevealScope="{Binding Form}" RevealScope2="{Binding Form?.ContentRevision}">
+              <c:PrivacyShield.Hide>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="Privacy.HideCardNames" /><Binding Path="Privacy.HideCardUidsEffective" /><Binding Path="Privacy.HideDumps" />
+                </MultiBinding>
+              </c:PrivacyShield.Hide>
+              <c:QrCodeView Text="{Binding QrText}" HorizontalAlignment="Center" Cursor="Hand"
+                            b:CopyToClipboard.Text="{Binding QrText}" />
+            </c:PrivacyShield>
             <TextBlock Grid.Row="2" Text="{Binding QrPartLabel}" Classes="caption" IsVisible="{Binding IsQrSeries}"
                     HorizontalAlignment="Center" />
           </Grid>

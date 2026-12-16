@@ -169,8 +169,16 @@
           </Border>
           <Panel Grid.Column="1">
             <StackPanel Classes.ghost="{Binding !HasLf}">
-              <c:Marquee><c:PrivacyTextBlock Value="{Binding LfNames}" HideValue="{Binding Privacy.HideSlotNames}"
-                                              HideUid="{Binding Privacy.HideSlotUidsEffective}" FontWeight="SemiBold" /></c:Marquee>
+              <c:Marquee>
+                <TextBlock FontWeight="SemiBold">
+                  <TextBlock.Text>
+                    <MultiBinding Converter="{x:Static c:SlotLfNamesPrivacyConverter.Instance}">
+                      <Binding /><Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
+                    </MultiBinding>
+                  </TextBlock.Text>
+                </TextBlock>
+              </c:Marquee>
               <TextBlock Text="{Binding LfTypeLabel}" Classes="caption" TextWrapping="NoWrap"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
@@ -455,10 +463,9 @@
               <Panel>
                 <Border Classes="cardrow slotrow modernslot" Classes.active="{Binding IsActive}">
                   <ToolTip.Tip>
-                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
-                      <Binding Path="Summary" />
-                      <Binding Path="Privacy.HideSlotNames" />
-                      <Binding Path="Privacy.HideSlotUidsEffective" />
+                    <MultiBinding Converter="{x:Static c:SlotSummaryPrivacyConverter.Instance}">
+                      <Binding /><Binding Path="Summary" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
                     </MultiBinding>
                   </ToolTip.Tip>
                   <Border Classes="cardclip slotclip">
@@ -481,10 +488,9 @@
                 </Border>
                 <Border Classes="cardrow legacyslot">
                   <ToolTip.Tip>
-                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
-                      <Binding Path="Summary" />
-                      <Binding Path="Privacy.HideSlotNames" />
-                      <Binding Path="Privacy.HideSlotUidsEffective" />
+                    <MultiBinding Converter="{x:Static c:SlotSummaryPrivacyConverter.Instance}">
+                      <Binding /><Binding Path="Summary" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
                     </MultiBinding>
                   </ToolTip.Tip>
                   <Border Classes="cardclip">
@@ -552,8 +558,9 @@
               <TextBlock>
                 <Run FontWeight="Bold">
                   <Run.Text>
-                    <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
-                      <Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideSlotUidsEffective" />
+                    <MultiBinding Converter="{x:Static c:SlotLfNamesPrivacyConverter.Instance}">
+                      <Binding /><Binding Path="LfNames" /><Binding Path="Privacy.HideSlotNames" /><Binding Path="Privacy.HideCardNames" />
+                      <Binding Path="Privacy.HideSlotUidsEffective" /><Binding Path="Privacy.HideCardUidsEffective" />
                     </MultiBinding>
                   </Run.Text>
                 </Run>

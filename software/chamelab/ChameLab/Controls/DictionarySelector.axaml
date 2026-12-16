@@ -3,6 +3,7 @@
              xmlns:loc="using:ChameLab.Localization"
              xmlns:vm="using:ChameLab.ViewModels"
              xmlns:c="using:ChameLab.Controls"
+             xmlns:svc="using:ChameLab.Services"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              x:Class="ChameLab.Controls.DictionarySelector"
              x:Name="Root" x:DataType="c:DictionarySelector">
@@ -40,17 +41,34 @@
           <DataTemplate DataType="c:DictionarySelectorItem">
             <StackPanel Margin="{Binding Indent}">
               <c:DictionaryToggle IsChecked="{Binding Source.IsSelected}" Color="{Binding Source.ColorBrush}"
-                                  Title="{Binding Source.Name}" Count="{Binding Source.KeyCount}" />
+                                  Count="{Binding Source.KeyCount}">
+                <c:DictionaryToggle.Title>
+                  <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                    <Binding Path="Source.Name" />
+                    <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideDictionaryNames" />
+                    <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideAllUids" />
+                  </MultiBinding>
+                </c:DictionaryToggle.Title>
+              </c:DictionaryToggle>
               <Separator Margin="0,8,0,4" IsVisible="{Binding Source.SeparatorAfter}" />
             </StackPanel>
           </DataTemplate>
           <!-- A folder: its name, and All/None for the dictionaries in it and in its folders. -->
           <DataTemplate DataType="c:DictionarySelectorFolder">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="{Binding Indent}" ToolTip.Tip="{Binding Path}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="{Binding Indent}">
+              <ToolTip.Tip>
+                <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                  <Binding Path="Path" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideFolderNames" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideAllUids" />
+                </MultiBinding>
+              </ToolTip.Tip>
               <PathIcon Grid.Column="0" Data="{StaticResource Icon.folder}" Width="15" Height="15" Opacity="0.75"
                         VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis" />
+              <c:PrivacyTextBlock Grid.Column="1" Value="{Binding Name}"
+                                  HideValue="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideFolderNames}"
+                                  HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideAllUids}"
+                                  FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding $parent[c:DictionarySelector].AllowMultiple}">
                 <Button Classes="link" Click="OnFolderAll" Content="{x:Static loc:Strings.Common_All}" />
                 <Button Classes="link" Click="OnFolderNone" Content="{x:Static loc:Strings.Common_None}" />

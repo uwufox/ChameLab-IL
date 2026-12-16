@@ -649,7 +649,7 @@ public sealed partial class ToolsViewModel
         }
         var name = await StorageService.SaveAsync(Strings.Tools_Pcf7931SaveTitle,
             $"pcf7931-{DateTime.Now:yyyyMMdd-HHmmss}.bin", bytes, "bin");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     private byte[]? ParseOptionalPcf7931Password() => string.IsNullOrWhiteSpace(Pcf7931Password)

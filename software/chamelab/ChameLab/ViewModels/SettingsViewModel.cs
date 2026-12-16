@@ -227,7 +227,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     {
         var data = await BackupService.ExportAsync(_cards, _dictionaries);
         var name = await StorageService.SaveAsync(Strings.Settings_ExportBackup, "chamelab-backup.json", data, "json");
-        if (name is not null) Notify(string.Format(Strings.Settings_BackupSaved, name));
+        if (name is not null) Notify(string.Format(Strings.Settings_BackupSaved, PrivateFileName(name)));
     });
 
     private Task ExportDiagnosticLogAsync() => RunAsync(async () =>
@@ -238,7 +238,7 @@ public sealed class SettingsViewModel : PageViewModelBase
             : await Task.Run(DiagnosticLog.Export);
         var name = await StorageService.SaveAsync(Strings.Settings_ExportDiagnosticLog,
             $"chamelab-diagnostics-{DateTimeOffset.UtcNow:yyyy-MM-dd_HHmmss}.txt", data, "txt");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     private Task ImportBackupAsync() => RunAsync(async () =>
@@ -411,6 +411,9 @@ public sealed class BackupConflictItem : ReactiveObject
     }
 
     public string GroupId { get; } = Guid.NewGuid().ToString("N");
+    public bool IsCard => _cardConflict is not null;
+    public string? ExistingUid => _cardConflict?.Existing.UidHex;
+    public string? ImportedUid => _cardConflict?.Imported.UidHex;
     public string IconKey { get; }
     public string KindLabel { get; }
     public string DisplayPath { get; }

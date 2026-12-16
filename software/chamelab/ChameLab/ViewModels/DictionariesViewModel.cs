@@ -848,8 +848,8 @@ public sealed class DictionariesViewModel : PageViewModelBase, IReorderableList,
         _selected is { Folder: { Length: > 0 } folder } ? FolderPath.Name(folder) : Strings.Cards_Folder;
 
     private static string MovedText(string name, string folder) => folder.Length == 0
-        ? string.Format(Strings.Cards_MovedOutOfFolder, name)
-        : string.Format(Strings.Cards_MovedToFolder, name, FolderPath.Name(folder));
+        ? string.Format(Strings.Cards_MovedOutOfFolder, PrivateDictionaryName(name))
+        : string.Format(Strings.Cards_MovedToFolder, PrivateDictionaryName(name), PrivateFolderName(FolderPath.Name(folder)));
 
     /// <summary>
     /// Moves a dictionary to a folder (empty for none). Taking the open one out of the folder shown
@@ -1401,7 +1401,7 @@ public sealed class DictionariesViewModel : PageViewModelBase, IReorderableList,
         await _library.EnsureUniqueNamesAsync(dicts);
         await _library.AddRangeAsync(dicts);
         await SelectByIdAsync(dicts[^1].Id);
-        Notify(string.Format(Strings.Common_ImportedFrom, fileName));
+        Notify(string.Format(Strings.Common_ImportedFrom, PrivateFileName(fileName)));
     }
 
     private Task ExportAsync() => RunAsync(async () =>
@@ -1411,6 +1411,6 @@ public sealed class DictionariesViewModel : PageViewModelBase, IReorderableList,
         var safe = string.Concat(dict.Name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         var data = Encoding.UTF8.GetBytes(dict.ToText());
         var name = await StorageService.SaveAsync(Strings.Dictionaries_ExportTitle, $"{safe}.dic", data, "dic");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 }

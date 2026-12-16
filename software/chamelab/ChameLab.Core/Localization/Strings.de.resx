@@ -1996,7 +1996,7 @@
     <value>Jeder Schlüssel muss 6 Bytes enthalten.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Privater Demomodus</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Maskiert Daten in den Listen für Slots, gespeicherte Karten und Schlüsselwörterbücher, in Slot-Details und beim aktiven Slot auf der Chameleon-Seite. Karteneditoren, Dumps und andere Ansichten können echte Daten anzeigen.</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Maskiert ausgewählte Daten in Listen, Slot-Details, Karteneditoren und Classic Enrollment. Sterne zum Anzeigen auswählen. Andere Ansichten können echte Daten zeigen. Verborgene Dumps aktivieren auch die Maskierung der Karten-UIDs.</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>UIDs in diesen Ansichten verbergen</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>Slotnamen verbergen</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Slot-UIDs verbergen</value></data>
@@ -2004,6 +2004,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>UIDs gespeicherter Karten verbergen</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>Ordnernamen verbergen</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Namen der Schlüsselwörterbücher verbergen</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>Kartendumps verbergen</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Systemstandard</value>
   </data>

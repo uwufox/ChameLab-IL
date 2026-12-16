@@ -729,7 +729,7 @@ public sealed class ChameleonViewModel : PageViewModelBase
             var backup = await DeviceBackupService.ExportFromDeviceAsync(client);
             return backup.ToBytes();
         });
-        if (saved is not null) Notify(string.Format(Strings.Chameleon_DeviceDataExported, saved));
+        if (saved is not null) Notify(string.Format(Strings.Chameleon_DeviceDataExported, PrivateFileName(saved)));
     });
 
     private Task PickImportDeviceAsync() => RunAsync(async () =>

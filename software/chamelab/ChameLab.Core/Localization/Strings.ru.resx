@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Privacy_Title" xml:space="preserve"><value>Приватный демо-режим</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Скрывает данные в списках слотов, сохранённых карт и словарей, сведениях о слоте и активном слоте на странице Chameleon. В редакторах карт, дампах и на других экранах реальные данные остаются видимыми.</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Скрывает выбранные данные в списках, сведениях о слотах, редакторах карт и визарде Classic Enrollment. Нажмите на звёздочки, чтобы показать поле. На других экранах данные могут быть видимы. Скрытие дампов также включает скрытие UID карт.</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>Скрыть UID в этих разделах</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>Скрыть названия слотов</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Скрыть UID слотов</value></data>
@@ -21,6 +21,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>Скрыть UID сохранённых карт</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>Скрыть названия папок</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Скрыть названия словарей ключей</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>Скрыть дампы карт</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Как в системе</value>
   </data>

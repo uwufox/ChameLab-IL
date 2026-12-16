@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using ChameLab.Models;
 using ChameLab.Protocol;
@@ -63,12 +64,17 @@ public sealed class SlotItemViewModel(SlotInfo info, CardLibrary? library = null
 
     /// <summary>Every card of the LF side in the order it cycles through them: its own card, then the extra ones.</summary>
     public string LfNames => HasLf
-        ? string.Join("  •  ", _info.LfCycleCards.Select(ExtraName).Prepend(LfLabel))
+        ? string.Join("  •  ", LfExtraNames().Select(entry => entry.Name).Prepend(LfLabel))
         : "-";
 
-    private string ExtraName(LfCycleCard card) =>
-        library?.FindMatch(new CardSave { Tag = card.Type, Uid = card.Id })?.Name
-        ?? LfSlotListViewModel.DefaultName(card);
+    internal IEnumerable<(string Name, bool IsSaved)> LfExtraNames()
+    {
+        foreach (var card in _info.LfCycleCards)
+        {
+            var match = library?.FindMatch(new CardSave { Tag = card.Type, Uid = card.Id });
+            yield return (match?.Name ?? LfSlotListViewModel.DefaultName(card), match is not null);
+        }
+    }
 
     /// <summary>Type of each card, under its name in the slot tile; a dash (hidden) when the frequency is empty.</summary>
     public string HfTypeLabel => HasHf ? _info.HfType.DisplayName() : "-";

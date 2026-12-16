@@ -221,7 +221,11 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         OpenLfContinuousScanCommand = ReactiveCommand.CreateFromTask(() => StartContinuousScanAsync(CardBand.Lf), canStartContinuous);
         CloseContinuousScanCommand = ReactiveCommand.CreateFromTask(CloseContinuousScanAsync);
         OpenContinuousCardCommand = ReactiveCommand.CreateFromTask<CardItemViewModel>(OpenContinuousCardAsync);
-        DumpCommand = ReactiveCommand.CreateFromTask(DumpAsync,
+        DumpCommand = ReactiveCommand.CreateFromTask(() =>
+        {
+            Form?.MarkContentChanging();
+            return DumpAsync();
+        },
             this.WhenAnyValue(x => x.CanDump, x => x.IsConnected, x => x.DumpKeyCount, x => x.IsUltralightDump,
                     x => x.DumpPasswordError, x => x.IsBusy,
                 (can, online, keys, ultralight, pwdError, busy) =>
@@ -1229,8 +1233,8 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
     }
 
     private static string MovedText(string name, string folder) => folder.Length == 0
-        ? string.Format(Strings.Cards_MovedOutOfFolder, name)
-        : string.Format(Strings.Cards_MovedToFolder, name, FolderPath.Name(folder));
+        ? string.Format(Strings.Cards_MovedOutOfFolder, PrivateCardName(name))
+        : string.Format(Strings.Cards_MovedToFolder, PrivateCardName(name), PrivateFolderName(FolderPath.Name(folder)));
 
     /// <summary>Label of the open card's folder button.</summary>
     public string CardFolderLabel => _selected is { Folder: { Length: > 0 } folder } ? FolderPath.Name(folder) : Strings.Cards_Folder;
@@ -2254,7 +2258,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
                 _hasDump = true;
                 RaiseSaveLabel();
             });
-            Notify(string.Format(Strings.Cards_ReadPagesFrom, result.PagesRead, result.PageCount, Hex.Compact(result.Card.Uid)));
+            Notify(string.Format(Strings.Cards_ReadPagesFrom, result.PagesRead, result.PageCount, PrivateCardUid(Hex.Compact(result.Card.Uid))));
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -2692,11 +2696,13 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         if (update is null) _afterSlotUpdate = null;
         this.RaisePropertyChanged(nameof(IsAskingSlotUpdate));
         this.RaisePropertyChanged(nameof(SlotUpdateText));
+        this.RaisePropertyChanged(nameof(SlotUpdateCardName));
         this.RaisePropertyChanged(nameof(IsAsking));
     }
 
     /// <summary>Asking whether to push the saved card to the slots that emulate it.</summary>
     public bool IsAskingSlotUpdate => _slotUpdate is not null;
+    public string? SlotUpdateCardName => _slotUpdate?.Card.Name;
 
     public string SlotUpdateText => _slotUpdate is not { } u
         ? string.Empty
@@ -2746,8 +2752,8 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         var slots = await client.GetAllSlotsAsync();
         Avalonia.Threading.Dispatcher.UIThread.Post(() => { _slotInfos = slots; RebuildTargets(); });
         Notify(update.Slots.Count == 1
-            ? string.Format(Strings.Cards_UpdatedSlot, update.Slots[0], update.Card.Name)
-            : string.Format(Strings.Cards_UpdatedSlots, string.Join(", ", update.Slots), update.Card.Name));
+            ? string.Format(Strings.Cards_UpdatedSlot, update.Slots[0], PrivateCardName(update.Card.Name))
+            : string.Format(Strings.Cards_UpdatedSlots, string.Join(", ", update.Slots), PrivateCardName(update.Card.Name)));
     });
 
     private void Discard()
@@ -3269,7 +3275,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
     {
         if (ActionCard() is not { } card) return;
         var name = await StorageService.SaveAsync(Strings.Cards_ExportCardTitle, $"{SafeFileName(card.Name)}.json", CardFormats.ExportJson(card), "json");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     /// <summary>Exports a MIFARE Classic card's memory as a raw .bin or Proxmark .eml dump.</summary>
@@ -3282,7 +3288,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
             ? await StorageService.SaveAsync(Strings.Cards_ExportBinTitle, $"{safe}.bin", dump.ToBin(), "bin")
             : await StorageService.SaveAsync(Strings.Cards_ExportEmlTitle, $"{safe}.eml",
                 System.Text.Encoding.UTF8.GetBytes(dump.ToEml()), "eml");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     // ---- Save keys -------------------------------------------------------
@@ -3317,7 +3323,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
     }
 
     /// <summary>Confirms that the view put the card's link on the clipboard.</summary>
-    public void NotifyLinkCopied() => Notify(string.Format(Strings.Cards_LinkCopied, ActionCard()?.Name));
+    public void NotifyLinkCopied() => Notify(string.Format(Strings.Cards_LinkCopied, PrivateCardName(ActionCard()?.Name)));
 
     /// <summary>Confirms that the view put <paramref name="count"/> keys on the clipboard.</summary>
     public void NotifyKeysCopied(int count) => Notify(string.Format(Strings.Cards_KeysCopied, Loc.Plural(Strings.Plural_Keys, count)));
@@ -3371,9 +3377,9 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         try { added = await _dictionaries.AppendKeysAsync(target.Id, keys); }
         catch (Exception ex) { ReportError(ex.Message); return; }
         if (added == 0)
-            Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, DictionaryName(target)));
+            Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, PrivateDictionaryName(DictionaryName(target))));
         else
-            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), DictionaryName(target)));
+            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), PrivateDictionaryName(DictionaryName(target))));
     }
 
     private async Task SaveKeysToNewDictionaryAsync()
@@ -3384,7 +3390,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         var dict = new KeyDictionary { Name = name, Color = form.Color, Keys = keys.Select(k => k.ToArray()).ToList() };
         try { await _dictionaries.AddAsync(dict); }
         catch (Exception ex) { ReportError(ex.Message); return; }
-        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), name));
+        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), PrivateDictionaryName(name)));
     }
 
     private Task SaveKeysToFileAsync() => RunAsync(async () =>
@@ -3393,7 +3399,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         if (keys.Count == 0 || _form is not { } form) return;
         var data = System.Text.Encoding.UTF8.GetBytes(KeysText(keys));
         var name = await StorageService.SaveAsync(Strings.Cards_ExportKeysTitle, $"{SafeFileName(form.Name)}.dic", data, "dic");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     // ---- Save the password recovered while writing a T55xx (as Tools / T55xx does) ----
@@ -3423,7 +3429,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         var dict = new KeyDictionary { Name = name, Keys = keys.Select(k => k.ToArray()).ToList() };
         try { await _dictionaries.AddAsync(dict); }
         catch (Exception ex) { ReportError(ex.Message); return; }
-        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), name));
+        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), PrivateDictionaryName(name)));
     }
 
     private Task SaveWriteT55xxKeyToFileAsync() => RunAsync(async () =>
@@ -3432,7 +3438,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
         if (keys.Count == 0) return;
         var data = System.Text.Encoding.UTF8.GetBytes(KeysText(keys));
         var name = await StorageService.SaveAsync(Strings.Cards_ExportKeysTitle, IsEm4305Write ? "em4305-key.dic" : "t55xx-key.dic", data, "dic");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     private static string SafeFileName(string name) =>
@@ -3475,7 +3481,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
 
         var slots = await client.GetAllSlotsAsync();
         Avalonia.Threading.Dispatcher.UIThread.Post(() => { _slotInfos = slots; RebuildTargets(); });
-        Notify(string.Format(Strings.Cards_NowEmulated, card.Name, target.Index));
+        Notify(string.Format(Strings.Cards_NowEmulated, PrivateCardName(card.Name), target.Index));
     });
 
     private Task WriteAsync() => _writeTask = RunAwakeAsync(async () =>
@@ -3578,7 +3584,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
                         WriteT55xxSetKey = emResult.NewKey is { } final ? Hex.Spaced(final) : Strings.Tools_T55xxUnprotected;
                     });
                     succeeded = true;
-                    Notify(string.Format(Strings.Cards_WroteEm4305, card.Name));
+                    Notify(string.Format(Strings.Cards_WroteEm4305, PrivateCardName(card.Name)));
                     return;
                 }
                 var oldKeys = await WriteT55xxSettings.BuildOldKeysAsync();
@@ -3617,7 +3623,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
                         : Strings.Tools_T55xxUnprotected;
                 });
                 succeeded = true;
-                Notify(string.Format(Strings.Cards_WroteT55xx, card.Name));
+                Notify(string.Format(Strings.Cards_WroteT55xx, PrivateCardName(card.Name)));
                 return;
             }
 
@@ -3633,7 +3639,7 @@ public sealed partial class CardsViewModel : PageViewModelBase, IReorderableList
             else return;
 
             succeeded = failed.Count == 0;
-            if (succeeded) Notify(string.Format(Strings.Cards_WroteCard, card.Name));
+            if (succeeded) Notify(string.Format(Strings.Cards_WroteCard, PrivateCardName(card.Name)));
             else ReportError(Loc.Plural(card.Tag.IsUltralight() ? Strings.Plural_WriteFailedPages : Strings.Plural_WriteFailedBlocks,
                 failed.Count, card.Name, string.Join(", ", failed)));
         }

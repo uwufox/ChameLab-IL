@@ -1041,12 +1041,21 @@ public sealed class CardEditorViewModel : ViewModelBase, IProtectionSettings
         this.RaisePropertyChanged(nameof(Pack));
     }
 
+    public int ContentRevision { get; private set; }
+
+    internal void MarkContentChanging()
+    {
+        ContentRevision++;
+        this.RaisePropertyChanged(nameof(ContentRevision));
+    }
+
     /// <summary>
     /// Replaces identity and memory with freshly read data (e.g. a dump of the
     /// scanned card) while keeping the name and color the user picked.
     /// </summary>
     public void ReplaceContent(CardSave card)
     {
+        MarkContentChanging();
         var keepName = Name;
         var keepColor = Color;
         var (uid, sak, atqa) = IdentityBytes();

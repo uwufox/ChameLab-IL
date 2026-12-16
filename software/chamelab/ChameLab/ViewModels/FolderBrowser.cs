@@ -378,7 +378,7 @@ public sealed class FolderBrowser : ViewModelBase
         var to = FolderPath.Combine(FolderPath.Parent(old), name);
         if (await _library.FindFolderAsync(to) is { } taken && !FolderPath.Same(taken, old))
         {
-            _reportError(string.Format(Strings.Cards_FolderExists, FolderPath.Name(taken)));
+            _reportError(string.Format(Strings.Cards_FolderExists, PrivateFolderName(FolderPath.Name(taken))));
             return;
         }
         // Renamed in place first, so the rows (and the selection on them) are kept.
@@ -448,7 +448,7 @@ public sealed class FolderBrowser : ViewModelBase
         var to = FolderPath.Combine(value.Path, FolderPath.Name(old));
         if (await _library.FindFolderAsync(to) is { } taken)
         {
-            _reportError(string.Format(Strings.Cards_FolderExists, FolderPath.Name(taken)));
+            _reportError(string.Format(Strings.Cards_FolderExists, PrivateFolderName(FolderPath.Name(taken))));
             this.RaisePropertyChanged(nameof(MoveTarget));
             return;
         }
@@ -459,7 +459,8 @@ public sealed class FolderBrowser : ViewModelBase
             return;
         }
         ExpandAncestors(to);
-        _notify(string.Format(Strings.Common_MovedFolder, FolderPath.Name(to), TitleOf(value.Path)));
+        _notify(string.Format(Strings.Common_MovedFolder, PrivateFolderName(FolderPath.Name(to)),
+            value.Path.Length == 0 ? TitleOf(value.Path) : PrivateFolderName(TitleOf(value.Path))));
         CurrentChanged?.Invoke();
     }
 
@@ -479,6 +480,7 @@ public sealed class FolderBrowser : ViewModelBase
             this.RaisePropertyChanged(nameof(IsConfirmingDelete));
             this.RaisePropertyChanged(nameof(DeletePrompt));
             this.RaisePropertyChanged(nameof(DeleteDetail));
+            this.RaisePropertyChanged(nameof(DeleteParentName));
         }
     }
 
@@ -491,6 +493,9 @@ public sealed class FolderBrowser : ViewModelBase
     public string DeleteDetail => FolderToDelete is { } folder
         ? string.Format(Strings.Common_FolderContentsMoveTo, TitleOf(FolderPath.Parent(folder.Path)))
         : "";
+
+    public string? DeleteParentName => FolderToDelete is { } folder && FolderPath.Parent(folder.Path) is { Length: > 0 } parent
+        ? TitleOf(parent) : null;
 
     public void AskDelete(FolderViewModel folder) => FolderToDelete = folder;
 
@@ -513,7 +518,7 @@ public sealed class FolderBrowser : ViewModelBase
         await _library.RemoveFolderAsync(path);
         if (showsIt) CurrentChanged?.Invoke();
         _notify(count == 0
-            ? string.Format(Strings.Cards_DeletedFolder, folder.Name)
-            : _deletedText(count, folder.Name, TitleOf(parent)));
+            ? string.Format(Strings.Cards_DeletedFolder, PrivateFolderName(folder.Name))
+            : _deletedText(count, PrivateFolderName(folder.Name)!, parent.Length == 0 ? TitleOf(parent) : PrivateFolderName(TitleOf(parent))!));
     }
 }

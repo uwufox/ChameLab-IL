@@ -1996,7 +1996,7 @@
     <value>Ogni chiave deve contenere 6 byte.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Demo privata</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Nasconde i dati negli elenchi di slot, carte salvate e dizionari di chiavi, nei dettagli dello slot e nello slot attivo della pagina Chameleon. Gli editor di carte, i dump e altre schermate possono mostrare i dati reali.</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Nasconde i dati selezionati negli elenchi, nei dettagli dello slot, negli editor di carte e in Classic Enrollment. Seleziona gli asterischi per mostrare un campo. Altre schermate possono mostrare i dati reali. Nascondere i dump nasconde anche gli UID delle carte.</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>Nascondi gli UID in queste viste</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>Nascondi i nomi degli slot</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Nascondi gli UID degli slot</value></data>
@@ -2004,6 +2004,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>Nascondi gli UID delle carte salvate</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>Nascondi i nomi delle cartelle</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Nascondi i nomi dei dizionari di chiavi</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>Nascondi i dump delle carte</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Predefinita di sistema</value>
   </data>

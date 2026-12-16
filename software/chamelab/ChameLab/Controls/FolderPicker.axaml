@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="using:ChameLab.Controls" xmlns:vm="using:ChameLab.ViewModels"
+             xmlns:c="using:ChameLab.Controls" xmlns:vm="using:ChameLab.ViewModels" xmlns:svc="using:ChameLab.Services"
              x:Class="ChameLab.Controls.FolderPicker" x:Name="Root" x:DataType="c:FolderPicker">
   <!-- The library's folder picker: root stays above the scrolling, indented folder rows. -->
   <StackPanel>
@@ -24,8 +24,11 @@
           <DataTemplate x:DataType="vm:FolderOption">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="{Binding Indent}">
               <PathIcon Width="16" Height="16" Opacity="0.75" VerticalAlignment="Center" Data="{StaticResource Icon.folder}" />
-              <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" Padding="0,0,0,5"
-                         TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
+              <c:PrivacyTextBlock Grid.Column="1" Value="{Binding Label}"
+                                  HideValue="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideFolderNames}"
+                                  HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideAllUids}"
+                                  VerticalAlignment="Center" Padding="0,0,0,5"
+                                  TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
               <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="caption" VerticalAlignment="Center"
                          IsVisible="{Binding $parent[c:FolderPicker].ShowCounts}" />
             </Grid>

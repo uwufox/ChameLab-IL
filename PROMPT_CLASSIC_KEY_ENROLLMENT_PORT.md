@@ -11,7 +11,7 @@
    `git status --short --branch`, `git remote -v` и `git rev-parse HEAD`.
    Проверить реальный коммит оригинала, а не угадывать по имени `main`.
    Выяснить, есть ли более свежий, чем этот учебник, рабочий IL-исходник:
-   патчи ниже — только снимок на 16 декабря 2026 года. Не перезаписывать
+   патчи ниже — только снимки на 16 декабря 2026 года. Не перезаписывать
    пользовательские изменения и не включать их случайно в перенос.
 2. **Подготовить эталон.** Если актуальный исходник IL недоступен, проверить
    SHA-256 полного патча из раздела 8 и восстановить его в отдельном чистом
@@ -21,7 +21,7 @@
 
    ```powershell
    $ref = 'D:\IL-port-reference'
-   $patch = 'D:\ChameLab-IL\IL-fork-with-privacy-20261216.patch'
+   $patch = 'D:\ChameLab-IL\IL-fork-with-privacy-20261216-v2.patch'
    Get-FileHash -Algorithm SHA256 $patch
    git worktree add --detach $ref 0e15fef3f112660f5fb9081e4989ea62814aa1bf
    git -C $ref apply --check --index --binary $patch
@@ -31,8 +31,8 @@
 
    На каждом шаге проверять код завершения; не продолжать после ошибки.
    Контрольное дерево и хеш файла указаны в разделе 8. Сам учебник и патчи
-   не входят в дерево этого снимка; сохранять их отдельно. Для базы `4411624` есть
-   меньший отдельный патч приватности; выбирать патч по **точной базе**.
+   не входят в дерево этого снимка; сохранять их отдельно. Для баз `4411624`
+   и `4dcc38a` есть отдельные патчи; выбирать патч по **точной базе**.
 3. **Сопоставить, не подменять.** Сравнить новую цель с восстановленным
    эталоном по разделам 1–7 ниже и отметить, что уже есть в цели. Для двух
    отдельных каталогов сравнивать конкретные одноимённые файлы, например
@@ -322,11 +322,13 @@ git --no-pager diff --stat <TARGET_COMMIT> 4411624701cb783a21b52a8b57fd8bb646ee4
   защитой резервной копии или сетевого трафика.
 - После контрольного коммита добавлен отдельный приватный демо-режим. Сохранять
   все его части вместе:
-  - `ChameLab/Services/PrivacySettings.cs`: семь отдельных сохраняемых
+  - `ChameLab/Services/PrivacySettings.cs`: восемь отдельных сохраняемых
     булевых настроек `privacyHideAllUids`, `privacyHideSlotNames`,
     `privacyHideSlotUids`, `privacyHideCardNames`, `privacyHideCardUids`,
-    `privacyHideFolderNames`, `privacyHideDictionaryNames`. По умолчанию все
-    выключены; изменения немедленно уведомляют привязки.
+    `privacyHideFolderNames`, `privacyHideDictionaryNames`, `privacyHideDumps`.
+    По умолчанию все выключены; изменения немедленно уведомляют привязки.
+    Включение скрытия дампа включает `HideCardUids` и не позволяет выключить
+    его до отключения дампа. Затем UID остаётся скрытым до ручного отключения.
   - `ChameLab/ViewModels/ViewModelBase.cs` предоставляет `Privacy` всем
     использующим режим моделям. В `Views/SettingsView.axaml` после диагностики
     находится блок с переключателями. Глобальный UID имеет приоритет через
@@ -334,7 +336,8 @@ git --no-pager diff --stat <TARGET_COMMIT> 4411624701cb783a21b52a8b57fd8bb646ee4
     переключатели UID скрыты, но их значения не сбрасываются.
   - `ChameLab/Controls/PrivacyTextBlock.cs`: маска отображения
     `PrivacyTextBlock`, конвертеры `PrivacyMaskConverter` и
-    `SlotCardPrivacyConverter`. Для подсказок нужен `MultiBinding` с
+    `SlotCardPrivacyConverter`, `SlotLfNamesPrivacyConverter` и
+    `SlotSummaryPrivacyConverter`. Для подсказок нужен `MultiBinding` с
     `PrivacyMaskConverter`: вложенный контрол в `ToolTip.Tip` в headless UI
     не наследовал `DataContext`. Конвертер не возвращает исходный текст, пока
     значения настроек не готовы. В строках карт слота учитываются тип данных
@@ -342,8 +345,28 @@ git --no-pager diff --stat <TARGET_COMMIT> 4411624701cb783a21b52a8b57fd8bb646ee4
   - `Views/SlotsView.axaml`: оба вида плиток и их подсказки, заголовок
     выбранного слота, HF/LF-карточки и их UID; `Views/ChameleonView.axaml`:
     активный HF/LF-слот и подсказки кнопок слотов. `Views/CardsView.axaml`:
-    плитки сохранённых карт и папок; `Views/DictionariesView.axaml`:
-    списки словарей и папок; `Views/MainView.axaml`: папки в навигации.
+    плитки сохранённых карт, редактор и дамп; `Views/DictionariesView.axaml`:
+    списки и редактор словарей; `Views/ToolsView.axaml`: Classic Enrollment;
+    `Views/MainView.axaml`: папки в навигации. Общие выборщики `CardPicker`,
+    `SlotPicker`, `FolderPicker`, `DictionarySelector` и панели записи и
+    сбора ключей также содержат маски. `Controls/PrivacyShield.cs` скрывает редактируемый
+    контент до нажатия. Раскрытие действует только на этот элемент;
+    `RevealScope`/`RevealScope2` задают смену карты, дампа или выбранного
+    блока и повторно включают маску, как и закрытие панели или смена контекста.
+    У редактора карты обновление содержимого использует `ContentRevision`,
+    у Gen4 новые чтения и выбранные данные обновляют свои revision-свойства.
+    Не привязывать scope к редактируемому тексту: маска закроется при вводе.
+    Учитывать `ViewModels/CardEditorViewModel.cs`, `CardsViewModel.cs` и
+    `ToolsViewModel.Gen4.cs`; при закрытии панели подписки на видимость
+    предков снимаются. Повторно маскировать и при замене данных внутри той
+    же формы, а не только при смене `DataContext`.
+  - Дополнительно перенести маски сравнения дампов, инструментов T55xx, Gen4,
+    PCF7931, QR-кода, mfkey32, конфликтов backup, действий с папками и
+    уведомлений. Для сравнения `CompareFieldRow.IsUid` отличает UID от
+    остальных полей. Конвертеры `BackupPathPrivacyConverter` и
+    `EmbeddedPrivacyConverter` маскируют компоненты, сохраняя текст вопросов.
+    Уведомления форматируются с `PrivateCardName`, `PrivateDictionaryName`,
+    `PrivateFolderName`, `PrivateCardUid` или `PrivateFileName`.
   - `ChameLab.Core/Localization/Strings*.resx`: все ресурсы `Privacy_*`;
     `ChameLab.Tests/PrivacyTests.cs`; записи в обоих `CHANGELOG`.
 - Маска меняет отображение, а не модель, команды, поиск или сохранённые
@@ -351,23 +374,36 @@ git --no-pager diff --stat <TARGET_COMMIT> 4411624701cb783a21b52a8b57fd8bb646ee4
   поиск других UID внутри произвольной строки использует эвристику для hex:
   возможны пропуски нестандартных форматов и маскирование похожих значений.
   Проверять вывод с тестовыми данными перед демонстрацией.
-- Охват намеренно ограничен указанными элементами: редакторы карт, дампы и
-  другие экраны могут показывать реальные данные. Это не защита экспорта или
+- Охват намеренно ограничен указанными элементами: другие экраны могут
+  показывать реальные данные. При изменении настроек текущие уведомления
+  закрываются; уже показанные ошибки и уведомления, отложенные до изменения
+  настроек, могут остаться открытыми. При раскрытии QR
+  он содержит настоящие данные карты. Это не защита экспорта или
   сети. ID чипа и BLE маскируются независимо и остаются скрыты по умолчанию.
   Предупреждение в настройках должно соответствовать фактическому охвату.
 - При переносе проверить отдельно: каждую настройку и её сохранение;
   включение/выключение глобального UID после индивидуальных; обновление без
   перезапуска; оба стиля слотов, заголовок и строки HF/LF, подсказки,
   совпадающие и несовпадающие карты, папки и словари; неизменность моделей и
-  независимость ID/BLE. В Windows экран с новыми масками проверен пользователем.
-  Сборка Desktop и 77 тестов Privacy/Localization/SlotCardMatching прошли;
-  реальные привязки заголовков, строк и подсказки проверены также в отдельном
-  headless-приложении с синтетическими данными. Для повторной проверки:
+  независимость ID/BLE. Раскрыть одно поле, проверить соседние; перейти к
+  другой карте и обратно, заменить содержимое той же формы, повторно открыть
+  QR, изменить пару сравнения и байт/блок PCF7931. Проверить, что ввод в
+  раскрытое поле не возвращает маску после каждой буквы. В Windows пользователь
+  подтвердил исправление. Desktop Release, UI-тест и 46 выбранных тестов
+  Privacy/Pyramid/DumpDiff/ClassicEnrollment/Gen4 прошли. UI-тест работает в
+  отдельном headless-процессе с `MemoryKeyValueStore` и не должен использовать
+  пользовательскую базу; один тест инициализирует Avalonia Dispatcher один раз.
+  Не запускать одновременно сборки в один каталог: возможна блокировка PDB.
+  Для повторной проверки:
 
 ```powershell
-dotnet build software\chamelab\ChameLab.Desktop\ChameLab.Desktop.csproj -c Debug --no-restore
-dotnet test software\chamelab\ChameLab.Tests\ChameLab.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~PrivacyTests|FullyQualifiedName~LocalizationTests|FullyQualifiedName~SlotCardMatchingTests"
+dotnet test software\chamelab\ChameLab.UI.Tests\ChameLab.UI.Tests.csproj -c Release --no-restore
+dotnet test software\chamelab\ChameLab.Tests\ChameLab.Tests.csproj -c Release --no-restore --filter "FullyQualifiedName~PrivacyTests|FullyQualifiedName~Pyramid|FullyQualifiedName~DumpDiffTests|FullyQualifiedName~ClassicEnrollmentTests|FullyQualifiedName~Gen4"
+dotnet build software\chamelab\ChameLab.Desktop\ChameLab.Desktop.csproj -c Release --no-restore
 ```
+
+Исторические файлы patch до снимка v2 не содержат последующих расширений
+редакторов и дампов. Сравнить новую цель с актуальным исходником или v2.
 
 ### 4. Обновления, версии и установка
 
@@ -470,7 +506,25 @@ dotnet test software\chamelab\ChameLab.Tests\ChameLab.Tests.csproj -c Debug --no
 
 ### 8. Полный patch: назначение и проверка
 
-Актуальные снимки за 16 декабря 2026 года лежат рядом со шпаргалкой:
+Актуальные снимки за 16 декабря 2026 года лежат рядом со шпаргалкой.
+Они содержат изменения приватности редакторов, дампов и независимого
+раскрытия полей, а также headless-тесты:
+
+| Файл | Точная исходная база | Результат | SHA-256 |
+|---|---|---|---|
+| `IL-fork-with-privacy-20261216-v2.patch` | `0e15fef3f112660f5fb9081e4989ea62814aa1bf` | полный IL со всеми изменениями до этого снимка | `943B14072FA44AF488C5A47FE41B116EB46229E43EF7583309D08DDB8344944B` |
+| `IL-privacy-after-4dcc38a.patch` | `4dcc38a4884c2e72c5e73d2174b39272b00a6bb9` | расширения после указанного коммита | `8406892AB192153ACB0160049B64CE12E9D6B7E9C6CD2C7EB502587D037F0679` |
+
+Оба проверены `git apply --cached --check --binary` и применением в
+изолированных индексах. Дерево полного патча:
+`48af64e651c7d297341e3aff7862a598328a4c98`; дополнительного:
+`40d6901062f986cc51bfa032db87ccf7d1aaaf74`. Код совпадает; различаются
+только учебник и три исторических patch-файла, которые уже присутствуют в
+базе `4dcc38a`, но отсутствуют в исходной базе полного патча. Оба снимка
+исключают актуальный учебник и все patch-файлы: хранить их отдельно. Выбрать
+**один** снимок по точной базе, а не применять их друг за другом.
+
+Предыдущие исторические снимки:
 
 | Файл | Точная исходная база | Результат | SHA-256 |
 |---|---|---|---|

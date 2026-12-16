@@ -9,7 +9,9 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
- - ChameLab IL: add private demo settings to mask selected names and UIDs in lists, slot details and the active slot on the Chameleon page. Card editors, dumps and other screens still show real data.
+ - ChameLab IL: private demo settings also mask selected values in card and dictionary editors and Classic Enrollment. An optional dump mask enables card UID masking; select stars to reveal editable fields. Other screens can still show real data.
+ - ChameLab IL: extend masking to dump comparison, mfkey32, T55xx, Gen4, PCF7931, backup conflicts, folder actions, card QR codes and relevant notifications.
+ - ChameLab IL: revealing a field no longer reveals other fields or later cards and dumps; switching data or closing a panel masks it again.
  - ChameLab IL: hide the device chip ID and BLE address by default; select either value to show or hide it.
 
 ## [v1.15.82][2026-12-15] · firmware v2.4.47-cl

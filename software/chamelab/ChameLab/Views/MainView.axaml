@@ -6,6 +6,7 @@
              xmlns:vm="using:ChameLab.ViewModels"
              xmlns:b="using:ChameLab.Behaviors"
              xmlns:c="using:ChameLab.Controls"
+             xmlns:svc="using:ChameLab.Services"
              xmlns:conv="using:ChameLab.Converters"
              xmlns:actipro="http://schemas.actiprosoftware.com/avaloniaui"
              mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
@@ -19,8 +20,12 @@
         <Border Classes="card dialog" MaxWidth="420" Margin="16" VerticalAlignment="Center">
           <StackPanel Spacing="14">
             <c:DialogHeader Title="{x:Static loc:Strings.Common_DeleteFolder}" Icon="{StaticResource Icon.delete}" />
-            <TextBlock TextWrapping="Wrap" Text="{Binding DeletePrompt}" />
-            <TextBlock TextWrapping="Wrap" Text="{Binding DeleteDetail}" />
+            <TextBlock TextWrapping="Wrap"><TextBlock.Text><MultiBinding Converter="{x:Static c:EmbeddedPrivacyConverter.Instance}">
+              <Binding Path="DeletePrompt" /><Binding Path="FolderToDelete.Name" /><Binding Path="Privacy.HideFolderNames" /><Binding Path="Privacy.HideAllUids" />
+            </MultiBinding></TextBlock.Text></TextBlock>
+            <TextBlock TextWrapping="Wrap"><TextBlock.Text><MultiBinding Converter="{x:Static c:EmbeddedPrivacyConverter.Instance}">
+              <Binding Path="DeleteDetail" /><Binding Path="DeleteParentName" /><Binding Path="Privacy.HideFolderNames" /><Binding Path="Privacy.HideAllUids" />
+            </MultiBinding></TextBlock.Text></TextBlock>
             <c:ActionRow HorizontalAlignment="Right">
               <Button Command="{Binding CancelDeleteCommand}" b:DialogKeys.IsCancel="True"
                       ToolTip.Tip="{x:Static loc:Strings.Common_Cancel}"
@@ -277,10 +282,12 @@
                             <PathIcon Data="{StaticResource Icon.delete}" />
                           </Button>
                         </StackPanel>
-                        <TextBox Grid.Column="3" Grid.ColumnSpan="2" Text="{Binding EditName}" MaxLength="64"
+                        <c:PrivacyShield Grid.Column="3" Grid.ColumnSpan="2" Hide="{Binding Privacy.HideFolderNames}" IsVisible="{Binding IsEditing}">
+                        <TextBox Text="{Binding EditName}" MaxLength="64"
                                  MinHeight="0" Padding="6,2" Margin="-7,-3,4,-3" VerticalAlignment="Center" FontSize="13"
                                  IsVisible="{Binding IsEditing}" b:FocusOnShow.IsEnabled="True"
                                  KeyDown="OnFolderNameKeyDown" LostFocus="OnFolderNameLostFocus" />
+                        </c:PrivacyShield>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -902,15 +909,24 @@
                             Width="18" Height="18" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                       <c:Marquee>
-                        <TextBlock><Run Text="{Binding KindLabel}" /><Run Text=" " /><Run Text="{Binding DisplayPath}" FontWeight="SemiBold" /></TextBlock>
+                        <TextBlock><Run Text="{Binding KindLabel}" /><Run Text=" " /><Run FontWeight="SemiBold">
+                          <Run.Text><MultiBinding Converter="{x:Static c:BackupPathPrivacyConverter.Instance}">
+                            <Binding Path="DisplayPath" /><Binding Path="IsCard" />
+                            <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardNames" />
+                            <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideDictionaryNames" />
+                            <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideFolderNames" />
+                            <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardUidsEffective" />
+                            <Binding Path="ImportedUid" />
+                          </MultiBinding></Run.Text>
+                        </Run></TextBlock>
                       </c:Marquee>
                       <c:Marquee Margin="15,0,0,0">
-                        <TextBlock Classes="conflictline" Classes.selected="{Binding IsLineAHighlighted}"
-                                Text="{Binding LineA}" />
+                        <c:PrivacyTextBlock Classes="conflictline" Classes.selected="{Binding IsLineAHighlighted}"
+                                Value="{Binding LineA}" KnownUid="{Binding ExistingUid}" HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideCardUidsEffective}" />
                       </c:Marquee>
                       <c:Marquee Margin="15,0,0,0">
-                        <TextBlock Classes="conflictline" Classes.selected="{Binding IsLineBHighlighted}"
-                                Text="{Binding LineB}" />
+                        <c:PrivacyTextBlock Classes="conflictline" Classes.selected="{Binding IsLineBHighlighted}"
+                                Value="{Binding LineB}" KnownUid="{Binding ImportedUid}" HideUid="{Binding Source={x:Static svc:PrivacySettings.Instance}, Path=HideCardUidsEffective}" />
                       </c:Marquee>
                     </StackPanel>
                     <Border Grid.Column="2" Classes="segmented compact" VerticalAlignment="Center">
@@ -986,7 +1002,19 @@
             <StackPanel Spacing="10">
               <c:DialogHeader Title="mfkey32" Icon="{StaticResource Icon.key}" />
               <TextBlock Classes="caption" Text="{Binding StepSubtitle}" />
-              <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"><Run Text="{Binding CardTitle}" /><Run Text="  " /><Run Text="{Binding CardUidHex}" FontFamily="{x:Static c:AppFonts.Mono}" Foreground="{actipro:ThemeResource DefaultForegroundBrushTertiary}" /></TextBlock>
+              <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"><Run><Run.Text>
+                <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                  <Binding Path="CardTitle" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardNames" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardUidsEffective" />
+                </MultiBinding>
+              </Run.Text></Run><Run Text="  " /><Run FontFamily="{x:Static c:AppFonts.Mono}" Foreground="{actipro:ThemeResource DefaultForegroundBrushTertiary}"><Run.Text>
+                <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                  <Binding Path="CardUidHex" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardUidsEffective" />
+                  <Binding Source="{x:Static svc:PrivacySettings.Instance}" Path="HideCardUidsEffective" />
+                </MultiBinding>
+              </Run.Text></Run></TextBlock>
             </StackPanel>
             <!-- Error banner -->
             <Border Grid.Row="1" Classes="inset" Padding="10,8" IsVisible="{Binding HasError}">

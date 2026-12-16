@@ -1996,7 +1996,7 @@
     <value>각 키는 6바이트여야 합니다.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>비공개 데모</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>슬롯, 저장된 카드 및 키 사전 목록, 슬롯 상세 정보와 Chameleon 페이지의 활성 슬롯에서 데이터를 가립니다. 카드 편집기, 덤프 및 다른 화면에는 실제 데이터가 표시될 수 있습니다.</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>목록, 슬롯 상세 정보, 카드 편집기 및 Classic Enrollment에서 선택한 데이터를 가립니다. 별표를 선택하면 필드를 볼 수 있습니다. 다른 화면에는 실제 데이터가 표시될 수 있습니다. 덤프를 숨기면 카드 UID도 숨겨집니다.</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>이 화면의 UID 숨기기</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>슬롯 이름 숨기기</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>슬롯 UID 숨기기</value></data>
@@ -2004,6 +2004,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>저장된 카드 UID 숨기기</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>폴더 이름 숨기기</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>키 사전 이름 숨기기</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>카드 덤프 숨기기</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>시스템 기본값</value>
   </data>

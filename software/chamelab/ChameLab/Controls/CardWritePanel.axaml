@@ -77,7 +77,9 @@
           <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                 IsVisible="{Binding WriteT55xxUid, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{x:Static loc:Strings.Tools_T55xxUid}" Classes="caption" VerticalAlignment="Center" />
-            <c:CopyableTextBlock Grid.Column="1" Text="{Binding WriteT55xxUid}" FontFamily="{x:Static c:AppFonts.Mono}" TextWrapping="Wrap" />
+            <c:PrivacyShield Grid.Column="1" Hide="{Binding Privacy.HideCardUidsEffective}" RevealScope="{Binding WriteT55xxUid}">
+              <c:CopyableTextBlock Text="{Binding WriteT55xxUid}" FontFamily="{x:Static c:AppFonts.Mono}" TextWrapping="Wrap" />
+            </c:PrivacyShield>
           </Grid>
           <Grid ColumnDefinitions="72,*" ColumnSpacing="8"
                 IsVisible="{Binding WriteT55xxFoundKey, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -182,8 +184,14 @@
                         <ControlTemplate>
                           <Border Name="PART_Row" Width="260" Margin="4,0" Padding="8,3" CornerRadius="6"
                                   Background="Transparent" x:DataType="vm:KeysTargetViewModel">
-                            <c:DictionaryRow Color="{Binding Item.ColorBrush}" Title="{Binding Item.Name}"
-                                             Count="{Binding Item.DictionarySummary.KeyCount}" />
+                            <c:DictionaryRow Color="{Binding Item.ColorBrush}" Count="{Binding Item.DictionarySummary.KeyCount}">
+                              <c:DictionaryRow.Title>
+                                <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                                  <Binding Path="Item.Name" /><Binding Path="Item.Privacy.HideDictionaryNames" />
+                                  <Binding Path="Item.Privacy.HideAllUids" />
+                                </MultiBinding>
+                              </c:DictionaryRow.Title>
+                            </c:DictionaryRow>
                           </Border>
                         </ControlTemplate>
                       </Setter>

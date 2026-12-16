@@ -46,7 +46,7 @@ public sealed class PrivacySettings : ReactiveObject
     public bool HideCardUids
     {
         get => Read("privacyHideCardUids");
-        set => Set("privacyHideCardUids", value, nameof(HideCardUids));
+        set => Set("privacyHideCardUids", value || HideDumps, nameof(HideCardUids));
     }
 
     public bool HideFolderNames
@@ -61,6 +61,16 @@ public sealed class PrivacySettings : ReactiveObject
         set => Set("privacyHideDictionaryNames", value, nameof(HideDictionaryNames));
     }
 
+    public bool HideDumps
+    {
+        get => Read("privacyHideDumps");
+        set
+        {
+            if (value) HideCardUids = true;
+            Set("privacyHideDumps", value, nameof(HideDumps));
+        }
+    }
+
     public bool HideSlotUidsEffective => HideAllUids || HideSlotUids;
-    public bool HideCardUidsEffective => HideAllUids || HideCardUids;
+    public bool HideCardUidsEffective => HideAllUids || HideCardUids || HideDumps;
 }

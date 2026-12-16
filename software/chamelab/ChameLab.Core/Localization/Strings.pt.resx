@@ -1996,7 +1996,7 @@
     <value>Cada chave deve ter 6 bytes.</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>Demonstração privada</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>Oculta dados nas listas de slots, cartões guardados e dicionários de chaves, nos detalhes do slot e no slot ativo da página Chameleon. Editores de cartões, dumps e outros ecrãs podem mostrar os dados reais.</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>Oculta dados selecionados nas listas, nos detalhes do slot, nos editores de cartões e no Classic Enrollment. Selecione os asteriscos para mostrar um campo. Outros ecrãs podem mostrar dados reais. Ocultar dumps também oculta os UID dos cartões.</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>Ocultar UID nestas vistas</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>Ocultar nomes dos slots</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>Ocultar UID dos slots</value></data>
@@ -2004,6 +2004,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>Ocultar UID dos cartões guardados</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>Ocultar nomes das pastas</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>Ocultar nomes dos dicionários de chaves</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>Ocultar dumps dos cartões</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>Padrão do sistema</value>
   </data>

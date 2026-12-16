@@ -278,7 +278,7 @@ public sealed partial class ToolsViewModel : PageViewModelBase
         if (_samples is not { } samples) return;
         var name = await StorageService.SaveAsync(Strings.Tools_SaveLfTitle,
             $"lf-sniff-{DateTime.Now:yyyyMMdd-HHmmss}.bin", samples, "bin");
-        if (name is not null) Notify(string.Format(Strings.Tools_CaptureSaved, name));
+        if (name is not null) Notify(string.Format(Strings.Tools_CaptureSaved, PrivateFileName(name)));
     });
 
     // ---- Summary -------------------------------------------------------

@@ -658,7 +658,7 @@ public sealed partial class ToolsViewModel
             SelectedClassicEnrollmentWriteSlot = null;
             IsClassicEnrollmentSlotPickerOpen = false;
         });
-        Notify(string.Format(Strings.Cards_NowEmulated, slotCard.Name, target.Index));
+        Notify(string.Format(Strings.Cards_NowEmulated, PrivateCardName(slotCard.Name), target.Index));
     });
 
     private void UpdateClassicEnrollmentSlotSelection()
@@ -1028,7 +1028,7 @@ public sealed partial class ToolsViewModel
         copy.Name = await _classicEnrollmentCards.FreeNameAsync(name);
         if (ClassicEnrollmentNewCard) copy.Folder = _classicEnrollmentResultFolder;
         await _classicEnrollmentCards.AddAsync(copy);
-        Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSavedAsNew, copy.Name));
+        Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSavedAsNew, PrivateCardName(copy.Name)));
     });
 
     private async Task RefreshClassicEnrollmentFoldersAsync()
@@ -1079,7 +1079,7 @@ public sealed partial class ToolsViewModel
         {
             ClassicEnrollmentResultName = name;
             this.RaisePropertyChanged(nameof(SaveClassicEnrollmentCardLabel));
-            Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSaved, name));
+            Notify(string.Format(Strings.Tools_ClassicEnrollmentCardSaved, PrivateCardName(name)));
         });
     });
 
@@ -1175,7 +1175,7 @@ public sealed partial class ToolsViewModel
         var dictionary = new KeyDictionary { Name = name, Keys = keys.Select(key => key.ToArray()).ToList() };
         await _classicEnrollmentDictionaries.AddAsync(dictionary);
         await InvokeOnUiAsync(() => IsClassicEnrollmentDictionaryNameOpen = false);
-        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), name));
+        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), PrivateDictionaryName(name)));
     });
 
     private Task SaveClassicEnrollmentKeysToFileAsync()

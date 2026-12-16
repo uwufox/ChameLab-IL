@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using ChameLab.ViewModels;
 
 namespace ChameLab.Controls;
 
@@ -62,6 +63,43 @@ public sealed class PrivacyMaskConverter : IMultiValueConverter
             : null;
 }
 
+public sealed class BackupPathPrivacyConverter : IMultiValueConverter
+{
+    public static readonly BackupPathPrivacyConverter Instance = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count != 7 || values[1] is not bool isCard || values[2] is not bool hideCardNames
+            || values[3] is not bool hideDictionaryNames || values[4] is not bool hideFolderNames
+            || values[5] is not bool hideUid)
+            return null;
+        if (values[0] is not string path) return null;
+        var separator = path.LastIndexOf('/');
+        var folder = separator >= 0 ? path[..separator] : null;
+        var name = separator >= 0 ? path[(separator + 1)..] : path;
+        var knownUid = values[6] as string;
+        var maskedName = PrivacyTextBlock.Mask(name, isCard ? hideCardNames : hideDictionaryNames, hideUid, knownUid);
+        return folder is null ? maskedName
+            : $"{PrivacyTextBlock.Mask(folder, hideFolderNames, hideUid, knownUid)}/{maskedName}";
+    }
+}
+
+public sealed class EmbeddedPrivacyConverter : IMultiValueConverter
+{
+    public static readonly EmbeddedPrivacyConverter Instance = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count != 4 || values[2] is not bool hideValue || values[3] is not bool hideUid)
+            return null;
+        var text = values[0] as string;
+        var value = values[1] as string;
+        if (text is not null && !string.IsNullOrEmpty(value) && hideValue)
+            text = text.Replace(value, "********", StringComparison.Ordinal);
+        return PrivacyTextBlock.Mask(text, false, hideUid);
+    }
+}
+
 public sealed class SlotCardPrivacyConverter : IMultiValueConverter
 {
     public static readonly SlotCardPrivacyConverter Instance = new();
@@ -75,5 +113,46 @@ public sealed class SlotCardPrivacyConverter : IMultiValueConverter
 
         var hideName = !Equals(parameter, "UidOnly") && (hideSlotNames || hasMatch && hideCardNames);
         return PrivacyTextBlock.Mask(values[0] as string, hideName, hideSlotUids || hasMatch && hideCardUids);
+    }
+
+}
+
+public sealed class SlotLfNamesPrivacyConverter : IMultiValueConverter
+{
+    public static readonly SlotLfNamesPrivacyConverter Instance = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count != 6 || values[0] is not SlotItemViewModel slot || values[1] is not string names
+            || values[2] is not bool hideSlotNames || values[3] is not bool hideCardNames
+            || values[4] is not bool hideSlotUids || values[5] is not bool hideCardUids)
+            return null;
+        if (hideSlotNames || !slot.HasLf)
+            return PrivacyTextBlock.Mask(names, hideSlotNames, hideSlotUids);
+
+        var result = new List<string?>
+        {
+            PrivacyTextBlock.Mask(slot.LfLabel, hideCardNames && !string.IsNullOrEmpty(slot.LfNick),
+                hideSlotUids || hideCardUids)
+        };
+        foreach (var (name, isSaved) in slot.LfExtraNames())
+            result.Add(PrivacyTextBlock.Mask(name, isSaved && hideCardNames, hideSlotUids || isSaved && hideCardUids));
+        return string.Join("  •  ", result);
+    }
+}
+
+public sealed class SlotSummaryPrivacyConverter : IMultiValueConverter
+{
+    public static readonly SlotSummaryPrivacyConverter Instance = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count != 6 || values[0] is not SlotItemViewModel slot || values[1] is not string summary
+            || values[2] is not bool hideSlotNames || values[3] is not bool hideCardNames
+            || values[4] is not bool hideSlotUids || values[5] is not bool hideCardUids)
+            return null;
+        return PrivacyTextBlock.Mask(summary,
+            hideSlotNames || hideCardNames && slot.HasLf && !string.IsNullOrEmpty(slot.LfNick),
+            hideSlotUids || hideCardUids);
     }
 }

@@ -89,9 +89,11 @@
                 </MultiBinding>
               </ToolTip.Tip>
             </c:PrivacyTextBlock>
+            <c:PrivacyShield Hide="{Binding Privacy.HideFolderNames}" RevealScope="{Binding FolderTree.Current}" IsVisible="{Binding FolderTree.IsRenamingFolder}">
             <TextBox Classes="titlebox foldertitle" Text="{Binding FolderTree.FolderRenameText}" MaxLength="64"
                      IsVisible="{Binding FolderTree.IsRenamingFolder}" b:FocusOnShow.IsEnabled="True"
                      KeyDown="OnFolderTitleKeyDown" LostFocus="OnFolderTitleLostFocus" />
+            </c:PrivacyShield>
           </Panel>
           <TextBlock Classes="caption" Text="{Binding CountText}" TextWrapping="NoWrap" />
         </StackPanel>
@@ -115,8 +117,10 @@
                                     Data="{StaticResource Icon.key}" IsVisible="{Binding IsRoot}" />
                           <PathIcon Grid.Column="0" Width="16" Height="16" Opacity="0.75" VerticalAlignment="Center"
                                     Data="{StaticResource Icon.folder}" IsVisible="{Binding !IsRoot}" />
-                          <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" Padding="0,0,0,5"
-                                     TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
+                          <c:PrivacyTextBlock Grid.Column="1" Value="{Binding Label}" HideValue="{Binding $parent[UserControl].((vm:DictionariesViewModel)DataContext).Privacy.HideFolderNames}"
+                                              CanHideValue="{Binding !IsRoot}" HideUid="{Binding $parent[UserControl].((vm:DictionariesViewModel)DataContext).Privacy.HideAllUids}"
+                                              VerticalAlignment="Center" Padding="0,0,0,5"
+                                              TextWrapping="Wrap" MaxLines="2" LineSpacing="-4" TextTrimming="CharacterEllipsis" />
                         </Grid>
                       </DataTemplate>
                   </ListBox.ItemTemplate>
@@ -330,7 +334,9 @@
               </Button.Flyout>
             </Button>
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
-              <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Dictionaries_DictionaryName}" />
+              <c:PrivacyShield Hide="{Binding Privacy.HideDictionaryNames}" RevealScope="{Binding Form}">
+                <TextBox Classes="titlebox" Text="{Binding Form?.Name}" MaxLength="64" PlaceholderText="{x:Static loc:Strings.Dictionaries_DictionaryName}" />
+              </c:PrivacyShield>
               <TextBlock Text="{Binding FormSource}" Classes="caption" TextWrapping="Wrap">
                 <TextBlock.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -361,8 +367,9 @@
             <Button IsVisible="{Binding IsOpen}" ToolTip.Tip="{x:Static loc:Strings.Dictionaries_MoveThisDictionaryToAFolder}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Data="{StaticResource Icon.folder}" />
-                <TextBlock Text="{Binding DictionaryFolderLabel}" VerticalAlignment="Center"
-                           MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                <c:PrivacyTextBlock Value="{Binding DictionaryFolderLabel}" HideValue="{Binding Privacy.HideFolderNames}"
+                                    HideUid="{Binding Privacy.HideAllUids}" VerticalAlignment="Center"
+                                    MaxWidth="140" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
@@ -427,11 +434,18 @@
                 <DataTemplate x:DataType="vm:KnownCardViewModel">
                   <!-- One line: the UID, its type, then the card names sliding along when they don't fit. -->
                   <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
-                    <TextBlock Text="{Binding DisplayUid}" FontWeight="Bold" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                    <c:PrivacyTextBlock Value="{Binding DisplayUid}" HideValue="{Binding Privacy.HideCardUidsEffective}"
+                                        FontWeight="Bold" TextWrapping="NoWrap" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding ShortTypeText}" Classes="caption" TextWrapping="NoWrap"
                                VerticalAlignment="Center" ToolTip.Tip="{Binding TypeText}" />
-                    <c:Marquee Grid.Column="2" IsVisible="{Binding HasCardNames}" ToolTip.Tip="{Binding CardNames}">
-                      <TextBlock Text="{Binding CardNamesText}" TextWrapping="NoWrap" />
+                    <c:Marquee Grid.Column="2" IsVisible="{Binding HasCardNames}">
+                      <ToolTip.Tip>
+                        <MultiBinding Converter="{x:Static c:PrivacyMaskConverter.Instance}">
+                          <Binding Path="CardNames" /><Binding Path="Privacy.HideCardNames" /><Binding Path="Privacy.HideCardUidsEffective" />
+                        </MultiBinding>
+                      </ToolTip.Tip>
+                      <c:PrivacyTextBlock Value="{Binding CardNamesText}" HideValue="{Binding Privacy.HideCardNames}"
+                                          HideUid="{Binding Privacy.HideCardUidsEffective}" TextWrapping="NoWrap" />
                     </c:Marquee>
                   </Grid>
                 </DataTemplate>
@@ -446,8 +460,10 @@
                       IsVisible="{Binding KnownEditor.Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="{Binding KnownEditor.Selected?.DisplayUid}" FontWeight="Bold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding KnownEditor.Selected?.SummaryText}" Classes="caption" />
+                <c:PrivacyTextBlock Value="{Binding KnownEditor.Selected?.DisplayUid}" HideValue="{Binding Privacy.HideCardUidsEffective}"
+                                    FontWeight="Bold" TextWrapping="Wrap" />
+                <c:PrivacyTextBlock Value="{Binding KnownEditor.Selected?.SummaryText}" HideValue="{Binding Privacy.HideCardNames}"
+                                    HideUid="{Binding Privacy.HideCardUidsEffective}" Classes="caption" />
               </StackPanel>
               <Button Grid.Column="1" Classes="danger" Command="{Binding KnownEditor.DeleteCardCommand}"
                       HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -724,7 +740,11 @@
       <Border Grid.Row="0" Grid.RowSpan="3" Classes="savebar dialog" IsVisible="{Binding IsConfirmingLeave}">
         <StackPanel Spacing="14">
           <c:DialogHeader Title="{x:Static loc:Strings.Common_Save}" Icon="{StaticResource Icon.save}" />
-          <TextBlock Text="{Binding LeaveText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+            <TextBlock.Text><MultiBinding Converter="{x:Static c:EmbeddedPrivacyConverter.Instance}">
+              <Binding Path="LeaveText" /><Binding Path="Selected.Name" /><Binding Path="Privacy.HideDictionaryNames" /><Binding Path="Privacy.HideAllUids" />
+            </MultiBinding></TextBlock.Text>
+          </TextBlock>
           <!-- Short of room, Cancel gives up its label first, then Discard; Save keeps it longest. -->
           <c:ActionRow HorizontalAlignment="Right">
             <Button Command="{Binding StayCommand}" b:DialogKeys.IsCancel="True"

@@ -170,7 +170,7 @@ public sealed partial class ToolsViewModel
         if (_hfFrames.Count == 0) return;
         var name = await StorageService.SaveAsync(Strings.Tools_SaveHfTitle,
             $"hf-sniff-{DateTime.Now:yyyyMMdd-HHmmss}.trace", HfSniff.BuildTrace(_hfFrames), "trace");
-        if (name is not null) Notify(string.Format(Strings.Tools_TraceSaved, name));
+        if (name is not null) Notify(string.Format(Strings.Tools_TraceSaved, PrivateFileName(name)));
     });
 
     // ---- Summary -------------------------------------------------------

@@ -484,7 +484,7 @@ public sealed class MifareWriteViewModel : ViewModelBase
                 session.Source, writeKeys, SelectedGeneration, progress, cts.Token,
                 blockProgress, keyProgress, session.TargetKeys, WriteGen2Block0, session);
             succeeded = failed.Count == 0;
-            var cardName = string.IsNullOrWhiteSpace(card.Name) ? Strings.Common_Untitled : card.Name;
+            var cardName = PrivateCardName(string.IsNullOrWhiteSpace(card.Name) ? Strings.Common_Untitled : card.Name);
             if (succeeded)
                 _notify(string.Format(Strings.Cards_WroteCard, cardName));
             else

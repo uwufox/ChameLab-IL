@@ -1996,7 +1996,7 @@
     <value>各キーは 6 バイトである必要があります。</value>
   </data>
   <data name="Privacy_Title" xml:space="preserve"><value>プライベートデモ</value></data>
-  <data name="Privacy_Caption" xml:space="preserve"><value>スロット、保存カード、鍵辞書の一覧、スロットの詳細、Chameleonページの有効なスロットをマスクします。カード編集画面、ダンプなどには実際のデータが表示されます。</value></data>
+  <data name="Privacy_Caption" xml:space="preserve"><value>一覧、スロットの詳細、カード編集画面、Classic Enrollmentの選択したデータを隠します。星を選ぶと表示できます。他の画面には実際のデータが表示される場合があります。ダンプを隠すとカードUIDも隠れます。</value></data>
   <data name="Privacy_AllUids" xml:space="preserve"><value>これらの画面のUIDを隠す</value></data>
   <data name="Privacy_SlotNames" xml:space="preserve"><value>スロット名を隠す</value></data>
   <data name="Privacy_SlotUids" xml:space="preserve"><value>スロットのUIDを隠す</value></data>
@@ -2004,6 +2004,7 @@
   <data name="Privacy_CardUids" xml:space="preserve"><value>保存カードのUIDを隠す</value></data>
   <data name="Privacy_FolderNames" xml:space="preserve"><value>フォルダー名を隠す</value></data>
   <data name="Privacy_DictionaryNames" xml:space="preserve"><value>鍵辞書名を隠す</value></data>
+  <data name="Privacy_Dumps" xml:space="preserve"><value>カードのダンプを隠す</value></data>
   <data name="Language_System" xml:space="preserve">
     <value>システムの設定に従う</value>
   </data>

@@ -136,9 +136,9 @@ public sealed partial class ToolsViewModel
         try { added = await _dictionaries.AppendKeysAsync(summary.Id, keys); }
         catch (Exception ex) { ReportError(ex.Message); return; }
         if (added == 0)
-            Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, DictionaryDisplayName(summary)));
+            Notify(string.Format(Strings.Cards_KeysAlreadyInDictionary, PrivateDictionaryName(DictionaryDisplayName(summary))));
         else
-            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), DictionaryDisplayName(summary)));
+            Notify(string.Format(Strings.Cards_KeysAddedTo, Loc.Plural(Strings.Plural_Keys, added), PrivateDictionaryName(DictionaryDisplayName(summary))));
     }
 
     private Task SaveT55xxKeyToNewDictionaryAsync() =>
@@ -151,7 +151,7 @@ public sealed partial class ToolsViewModel
         var dict = new KeyDictionary { Name = name, Keys = keys.Select(k => k.ToArray()).ToList() };
         try { await _dictionaries.AddAsync(dict); }
         catch (Exception ex) { ReportError(ex.Message); return; }
-        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), name));
+        Notify(string.Format(Strings.Cards_KeysSavedToNewDictionary, Loc.Plural(Strings.Plural_Keys, keys.Count), PrivateDictionaryName(name)));
     }
 
     private Task SaveT55xxKeyToFileAsync() =>
@@ -162,7 +162,7 @@ public sealed partial class ToolsViewModel
         if (keys.Count == 0) return;
         var data = System.Text.Encoding.UTF8.GetBytes(FormatKeysText(keys));
         var name = await StorageService.SaveAsync(Strings.Cards_ExportKeysTitle, defaultFileName, data, "dic");
-        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, name));
+        if (name is not null) Notify(string.Format(Strings.Common_SavedFile, PrivateFileName(name)));
     });
 
     private void RebuildT55xxKeySources() => T55xxKeys.Refresh();

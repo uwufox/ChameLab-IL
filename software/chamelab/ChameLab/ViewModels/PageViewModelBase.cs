@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using ChameLab.Services;
@@ -21,6 +22,7 @@ public abstract class PageViewModelBase : ViewModelBase
 {
     private readonly Func<string> _title;
     private readonly WakeLockService? _wakeLock;
+    private bool _noticeWatchingPrivacy;
 
     /// <param name="title">Reads the title, so it follows a change of UI language.</param>
     protected PageViewModelBase(Func<string> title, string icon, WakeLockService? wakeLock = null)
@@ -100,16 +102,31 @@ public abstract class PageViewModelBase : ViewModelBase
     protected void Notify(string message) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         Notice = message;
+        if (!_noticeWatchingPrivacy)
+        {
+            Privacy.PropertyChanged += OnNoticePrivacyChanged;
+            _noticeWatchingPrivacy = true;
+        }
         Avalonia.Threading.DispatcherTimer.RunOnce(() =>
         {
-            if (ReferenceEquals(Notice, message)) Notice = null;
+            if (ReferenceEquals(Notice, message)) ClearNotice();
         }, NoticeLifetime);
     });
+
+    private void OnNoticePrivacyChanged(object? sender, PropertyChangedEventArgs e) => ClearNotice();
+
+    private void ClearNotice()
+    {
+        Notice = null;
+        if (!_noticeWatchingPrivacy) return;
+        Privacy.PropertyChanged -= OnNoticePrivacyChanged;
+        _noticeWatchingPrivacy = false;
+    }
 
     /// <summary>Reports a failure under the page. It stays until dismissed, replaced or outdated.</summary>
     protected internal void ReportError(string message) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
-        Notice = null;
+        ClearNotice();
         Error = message;
     });
 
@@ -125,7 +142,7 @@ public abstract class PageViewModelBase : ViewModelBase
     /// <summary>The page was left: its messages belonged to what was done there.</summary>
     public void ClearMessages()
     {
-        Notice = null;
+        ClearNotice();
         Error = null;
     }
 

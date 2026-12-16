@@ -13,7 +13,7 @@ using ReactiveUI;
 namespace ChameLab.ViewModels;
 
 /// <summary>An identity field that differs, as shown above the blocks.</summary>
-public sealed record CompareFieldRow(string Label, string A, string B);
+public sealed record CompareFieldRow(string Label, string A, string B, bool IsUid);
 
 /// <summary>The side of the dump comparison a card is chosen for.</summary>
 public enum CompareSide { None, A, B }
@@ -132,7 +132,7 @@ public sealed partial class ToolsViewModel
             DumpField.UltralightSignature => Strings.Cards_Signature,
             DumpField.UltralightCounters => Strings.Cards_Counters,
             _ => "ATS",
-        }, f.A, f.B)).ToList() ?? (IReadOnlyList<CompareFieldRow>)[];
+        }, f.A, f.B, f.Field == DumpField.Uid)).ToList() ?? (IReadOnlyList<CompareFieldRow>)[];
 
     public bool HasCompareFields => _comparison?.Fields.Count > 0;
 

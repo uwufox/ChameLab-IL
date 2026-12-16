@@ -40,5 +40,6 @@
   <Folder Name="/Tests/">
     <Project Path="ChameLab.Cli.Tests/ChameLab.Cli.Tests.csproj" />
     <Project Path="ChameLab.Tests/ChameLab.Tests.csproj" />
+    <Project Path="ChameLab.UI.Tests/ChameLab.UI.Tests.csproj" />
   </Folder>
 </Solution>
