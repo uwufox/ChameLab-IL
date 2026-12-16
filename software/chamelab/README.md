@@ -130,7 +130,8 @@ responses matched to requests by command id.
   toggle, firmware updates and the device settings (LEDs, sleep, buttons, BLE
   pairing, resets).
 - **Slots** - all eight emulation slots as cards (HF/LF type + nickname), tap to
-  activate, save to flash.
+  activate, save to flash. Except on Windows, choose the new or old slot list
+  style in Settings after Accent color; the choice is remembered on this device.
 - **Read** - HF (ISO14443-A) and LF (EM410x) scans with decoded UID/ATQA/SAK/ATS.
   MIFARE Classic cards (Mini / 1K / 4K) can then be dumped with a key dictionary,
   edited as hex and loaded into the active slot to emulate them.
