@@ -268,6 +268,8 @@ public class BleDfuTests
         uint offset = 0;
         uint crc = 0;
         var stopUpdatesCalled = false;
+        var finalWriteStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finalWrite = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         void Notify(byte[] payload)
         {
@@ -311,26 +313,10 @@ public class BleDfuTests
                         Notify(Ok(SecureDfu.OpExecute));
                         break;
                     case SecureDfu.OpExecute when currentObj == 0x02:
-                        if (failureMode == "disconnect_while_writing")
+                        if (failureMode is "disconnect_while_writing" or "write_throws_before_disconnect")
                         {
-                            var never = new TaskCompletionSource<int>();
-                            _ = Task.Run(async () =>
-                            {
-                                await Task.Delay(20);
-                                device.Values["State"] = DeviceState.Disconnected;
-                                adapter.RaiseDeviceDisconnected(device.Object);
-                            });
-                            return never.Task;
-                        }
-                        if (failureMode == "write_throws_before_disconnect")
-                        {
-                            _ = Task.Run(async () =>
-                            {
-                                await Task.Delay(20);
-                                device.Values["State"] = DeviceState.Disconnected;
-                                adapter.RaiseDeviceDisconnected(device.Object);
-                            });
-                            return Task.FromException<int>(new InvalidOperationException("GATT write failed on disconnect"));
+                            finalWriteStarted.TrySetResult();
+                            return finalWrite.Task;
                         }
                         if (failureMode == "write_hangs")
                             return new TaskCompletionSource<int>().Task;
@@ -379,11 +365,22 @@ public class BleDfuTests
 
         await using (var channel = await BleDfuChannel.OpenAsync(
             adapter.Object, device.Object, returnsPayloadLength: true, CancellationToken.None,
-            responseTimeout: TimeSpan.FromMilliseconds(100),
-            disconnectGrace: TimeSpan.FromMilliseconds(150)))
+            responseTimeout: failureMode == "write_hangs" ? TimeSpan.FromMilliseconds(100) : TimeSpan.FromSeconds(10),
+            disconnectGrace: TimeSpan.FromSeconds(10)))
         {
             var package = new DfuPackage([1, 2, 3, 4], [5, 6, 7, 8, 9, 10, 11, 12]);
-            await new SecureDfu(channel).FlashAsync(package);
+            var flash = new SecureDfu(channel).FlashAsync(package);
+            if (failureMode != "write_hangs")
+            {
+                await finalWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                if (failureMode == "write_throws_before_disconnect")
+                {
+                    finalWrite.TrySetException(new InvalidOperationException("GATT write failed on disconnect"));
+                    await Task.Yield();
+                }
+                adapter.RaiseDeviceDisconnected(device.Object);
+            }
+            await flash.WaitAsync(TimeSpan.FromSeconds(15));
         }
 
         if (failureMode != "write_hangs")
