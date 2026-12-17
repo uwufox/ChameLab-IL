@@ -779,3 +779,6 @@ secrets.json
 *.rej
 *.swp
 *.swo
+
+# Local secrets file
+secrets.txt
