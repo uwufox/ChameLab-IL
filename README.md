@@ -19,8 +19,10 @@
 Download packages from the [latest ChameLab-IL release](https://github.com/uwufox/ChameLab-IL/releases/latest).
 This link becomes available once the first stable release is published.
 
-The manually started IL release workflow launches a separate guard that retries failed
-jobs only when GitHub reports hosted runner capacity shortages. Other failures and
+The manually started IL release workflow runs its .NET checks first. If they succeed,
+it validates the release version, starts a separate runner guard and then builds the
+firmware, CLI and GUI. The guard retries failed jobs only when GitHub reports hosted
+runner capacity shortages; it does not monitor the initial checks. Other failures and
 manual cancellation stop the guard. GitHub limits a run to 50 retries; its artifacts
 also expire, so an old release attempt may require a new build.
 

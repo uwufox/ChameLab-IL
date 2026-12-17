@@ -13,6 +13,7 @@ permissions:
 jobs:
   release_info:
     name: Validate IL release version
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -88,6 +89,7 @@ jobs:
 
   start_guard:
     name: Start release runner guard
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -101,14 +103,13 @@ jobs:
 
   checks:
     name: Run .NET checks
-    needs: release_info
     permissions:
       contents: read
     uses: ./.github/workflows/dotnet-checks.yml
 
   firmware:
     name: Build firmware
-    needs: release_info
+    needs: [release_info, checks, start_guard]
     permissions:
       contents: read
     uses: ./.github/workflows/build_firmware.yml
@@ -118,7 +119,7 @@ jobs:
 
   client:
     name: Build CLI client
-    needs: release_info
+    needs: [release_info, checks, start_guard]
     permissions:
       contents: read
     uses: ./.github/workflows/build_client.yml
@@ -127,7 +128,7 @@ jobs:
 
   gui:
     name: Build GUI
-    needs: release_info
+    needs: [release_info, checks, start_guard]
     permissions:
       contents: read
     uses: ./.github/workflows/build_gui.yml
