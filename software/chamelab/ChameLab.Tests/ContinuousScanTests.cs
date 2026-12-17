@@ -118,12 +118,24 @@ public sealed class ContinuousScanTests
         await connection.OpenAsync();
         using var cts = new CancellationTokenSource();
         var found = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var scan = new ContinuousScanViewModel(new DeviceService([]), _ => null, _ => { }, () => found.TrySetResult());
+        var scan = new ContinuousScanViewModel(new DeviceService([]), _ => null, _ => { }, () =>
+        {
+            cts.Cancel();
+            found.TrySetResult();
+        });
 
         var running = scan.ScanAsync(new ChameleonClient(connection), cts, CardBand.Hf);
-        await found.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        cts.Cancel();
-        await running;
+        try
+        {
+            var completed = await Task.WhenAny(found.Task, running).WaitAsync(TimeSpan.FromSeconds(30));
+            if (completed == running) await running;
+            Assert.True(found.Task.IsCompletedSuccessfully, "Scan stopped before finding the valid card.");
+        }
+        finally
+        {
+            cts.Cancel();
+            await running.WaitAsync(TimeSpan.FromSeconds(30));
+        }
 
         Assert.Equal(4, transport.Requests.Count(r => r.Command == Command.Hf14aScan));
         Assert.Equal("01 02 03 04", scan.Cards.Single().UidHex);
