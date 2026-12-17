@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -457,7 +458,7 @@ public class EmulatorCaptureTests
         if (isMifare) editor.MfcDetection = true; else editor.UlDetection = true;
         Assert.True(await editor.FlushAsync());
         await capture.RefreshAsync();
-        await WaitForKeysAsync(capture);
+        await WaitForAsync(() => capture.HasKeys && !capture.IsRecovering);
         Assert.True(capture.HasKeys);
         if (isMifare) editor.MfcDetection = false; else editor.UlDetection = false;
         transport.SaveSucceeds = succeeds;
@@ -699,7 +700,7 @@ public class EmulatorCaptureTests
         var capture = new EmulatorCaptureViewModel(() => new ChameleonClient(connection), 1, true,
             new DictionaryLibrary(new MemoryKeyValueStore()), engine);
         await capture.RefreshAsync();
-        await WaitForAsync(() => capture.KeyRows.Count(r => r.Key.Length > 0) == 2);
+        await WaitForAsync(() => capture.KeyRows.Count(r => r.Key.Length > 0) == 2 && !capture.IsRecovering);
         Assert.Equal(["01020304  1A ", "02020304  2A "], capture.KeyRows.Select(r => r.Prefix));
         var otherKey = capture.KeyRows[1].Key;
 
@@ -707,6 +708,7 @@ public class EmulatorCaptureTests
         transport.Logs = [.. transport.Logs, Log(1, 4, 3)];
         transport.Count = 5;
         await capture.RefreshAsync();
+        await engine.DelayedStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(capture.KeyRows[0].IsRecovering);
         Assert.Equal("AABBCCDDEE04", capture.KeyRows[0].Key);
         Assert.False(capture.KeyRows[1].IsRecovering);
@@ -721,6 +723,7 @@ public class EmulatorCaptureTests
         Assert.False(delayed.Task.IsCompleted);
         delayed.SetResult([0xAABBCCDDEE04]);
         await WaitForAsync(() => capture.KeyRows.All(r => !r.IsRecovering));
+        Assert.Contains(engine.Requests, request => request.Logs.Any(log => log.Nt[0] == 4));
         Assert.Equal(otherKey, capture.KeyRows[1].Key);
         Assert.False(capture.KeyRows[1].IsRecovering);
         Assert.Equal(["01020304  1A ", "02020304  2A "], capture.KeyRows.Select(r => r.Prefix));
@@ -760,16 +763,20 @@ public class EmulatorCaptureTests
     private sealed class SectorEngine : IKeyRecoveryEngine
     {
         public int? DelayBlock { get; set; }
-        public List<TaskCompletionSource<IReadOnlyList<ulong>>> Pending { get; } = [];
+        public ConcurrentQueue<TaskCompletionSource<IReadOnlyList<ulong>>> Pending { get; } = new();
+        public ConcurrentQueue<KeyRecoveryRequest> Requests { get; } = new();
+        public TaskCompletionSource DelayedStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task<IReadOnlyList<ulong>> RecoverAsync(KeyRecoveryRequest request, CancellationToken ct)
         {
+            Requests.Enqueue(request);
             var block = request.Logs[0].Block;
             if (DelayBlock == block)
             {
                 var pending = new TaskCompletionSource<IReadOnlyList<ulong>>(TaskCreationOptions.RunContinuationsAsynchronously);
-                Pending.Add(pending);
+                Pending.Enqueue(pending);
                 ct.Register(() => pending.TrySetCanceled(ct));
+                DelayedStarted.TrySetResult();
                 return pending.Task;
             }
             return Task.FromResult<IReadOnlyList<ulong>>([0xAABBCCDDEE00UL + (ulong)block]);
