@@ -17,7 +17,7 @@
   <ItemGroup>
     <Using Remove="Android.Widget" />
     <ProjectReference Include="../../chamelab/ChameLab.Cli.Commands/ChameLab.Cli.Commands.csproj" />
-    <PackageReference Include="Plugin.BLE" Version="3.3.0-beta.2" />
+    <PackageReference Include="Plugin.BLE" Version="3.3.0" />
     <Compile Include="../../chamelab/Mobile/BleTransport.cs" Link="BleTransport.cs" />
     <AndroidAsset Include="$(LfT5577Schedule)" Link="schedule.json" />
   </ItemGroup>
