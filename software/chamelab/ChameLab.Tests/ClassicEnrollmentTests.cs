@@ -301,6 +301,48 @@ public class ClassicEnrollmentEnrollmentTests
     }
 
     [Fact]
+    public async Task ToolsViewModel_ClassicEnrollmentSlotNameUsesCurrentUid()
+    {
+        var store = new MemoryKeyValueStore();
+        var transport = new CapturingTransport
+        {
+            Response = req => req.Command switch
+            {
+                Command.GetAppVersion => (Status.Success, [2, 4]),
+                Command.GetDeviceModel => (Status.Success, [0]),
+                _ => (Status.Success, Array.Empty<byte>()),
+            },
+        };
+        var device = new DeviceService([new FixedScanner(transport)]);
+        await device.ConnectAsync(new TransportCandidate(TransportKind.Tcp, "test-1", "Test Ultra", "127.0.0.1"));
+        var tools = new ToolsViewModel(device, new DictionaryLibrary(store), new CardLibrary(store));
+        try
+        {
+            tools.OpenClassicEnrollmentCommand.Execute(null);
+            tools.ClassicEnrollmentUidHex = "04 aa bb cc dd ee 11";
+            await ((ReactiveCommand<RxVoid, RxVoid>)tools.PrepareClassicEnrollmentSlotCommand).Execute();
+
+            var nick = Assert.Single(transport.Requests, r => r.Command == Command.SetSlotTagNick);
+            Assert.Equal("IL 04AABBCCDDEE11", Encoding.UTF8.GetString(nick.Data[2..]));
+            Assert.Equal("IL 04AABBCCDDEE11", tools.ClassicEnrollmentWriteSlotName);
+
+            await ((ReactiveCommand<RxVoid, RxVoid>)tools.ClassicEnrollmentBackToSetupCommand).Execute();
+            tools.ClassicEnrollmentUidHex = "6a bd 52 42";
+            transport.Requests.Clear();
+            await ((ReactiveCommand<RxVoid, RxVoid>)tools.PrepareClassicEnrollmentSlotCommand).Execute();
+
+            nick = Assert.Single(transport.Requests, r => r.Command == Command.SetSlotTagNick);
+            Assert.Equal("IL 6ABD5242", Encoding.UTF8.GetString(nick.Data[2..]));
+            Assert.Equal("IL 6ABD5242", tools.ClassicEnrollmentWriteSlotName);
+        }
+        finally
+        {
+            tools.RestartClassicEnrollmentCommand.Execute(null);
+            await device.DisconnectAsync();
+        }
+    }
+
+    [Fact]
     public async Task ToolsViewModel_ClassicEnrollmentCollectionResumesAfterReconnect()
     {
         var store = new MemoryKeyValueStore();
@@ -333,6 +375,9 @@ public class ClassicEnrollmentEnrollmentTests
             tools.ClassicEnrollmentUidHex = "DEADBEEF";
             await ((ReactiveCommand<RxVoid, RxVoid>)tools.PrepareClassicEnrollmentSlotCommand).Execute();
             Assert.True(tools.IsClassicEnrollmentCollect);
+            var initialNick = Assert.Single(transport.Requests, r => r.Command == Command.SetSlotTagNick);
+            Assert.Equal("IL DEADBEEF", Encoding.UTF8.GetString(initialNick.Data[2..]));
+            Assert.Equal("IL DEADBEEF", tools.ClassicEnrollmentWriteSlotName);
 
             var deadline = DateTime.UtcNow.AddSeconds(5);
             while (Volatile.Read(ref polls) == 0 && DateTime.UtcNow < deadline) await Task.Delay(25);
@@ -474,6 +519,26 @@ public class ClassicEnrollmentEnrollmentTests
         ((System.Windows.Input.ICommand)tools.ToggleClassicEnrollmentWriteCommand).Execute(null);
         Assert.True(tools.IsClassicEnrollmentWriteOpen);
 
+        var writer = tools.ClassicEnrollmentWriter;
+        writer.SelectedGeneration = MagicGeneration.Gen2;
+        var target = new MifareDump(MifareClassicType.Classic1K, [1, 2, 3, 4]);
+        typeof(MifareKeyRecoveryViewModel).GetProperty(nameof(MifareKeyRecoveryViewModel.Target))!
+            .SetValue(writer.WriteRecovery, target);
+        var isBusy = typeof(PageViewModelBase).GetProperty(nameof(PageViewModelBase.IsBusy))!;
+        isBusy.SetValue(tools, true);
+        var targetKey = Convert.FromHexString("FFFFFFFFFFFF");
+        for (var sector = 0; sector < target.SectorCount; sector++)
+        {
+            target.KeyA[sector] = targetKey;
+            target.KeyB[sector] = targetKey;
+            writer.WriteRecovery.ApplyKey(new MifareKeyProgress(sector, MfKeyType.A, MifareKeyPhase.Found, 1, 1, targetKey));
+            writer.WriteRecovery.ApplyKey(new MifareKeyProgress(sector, MfKeyType.B, MifareKeyPhase.Found, 1, 1, targetKey));
+        }
+        Assert.False(writer.WriteNowCommand.CanExecute(null));
+        isBusy.SetValue(tools, false);
+        Assert.True(writer.WriteNowCommand.CanExecute(null));
+        writer.Reset(tools.ClassicEnrollmentResultCard);
+
         Assert.True(tools.ClassicEnrollmentKnownKeysSaved);
         var remembered = await dictionaries.KnownKeys.ForUidAsync(chosenUid);
         Assert.Contains(remembered, k => k.AsSpan().SequenceEqual(Convert.FromHexString("111111111111")));
@@ -489,16 +554,16 @@ public class ClassicEnrollmentEnrollmentTests
 
         ((System.Windows.Input.ICommand)tools.OpenClassicEnrollmentDictionaryNameCommand).Execute(null);
         Assert.True(tools.IsClassicEnrollmentDictionaryNameOpen);
-        Assert.Equal("ClassicEnrollmentKey", tools.ClassicEnrollmentDictionaryName);
+        Assert.Equal("IL Enrolled Keys", tools.ClassicEnrollmentDictionaryName);
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentKeysToNewDictionaryCommand).Execute();
         Assert.False(tools.IsClassicEnrollmentDictionaryNameOpen);
         var dicts = await dictionaries.GetAllSummariesAsync();
         var createdDict = Assert.Single(dicts);
-        Assert.Equal("ClassicEnrollmentKey", createdDict.Name);
+        Assert.Equal("IL Enrolled Keys", createdDict.Name);
         Assert.Equal(2, createdDict.KeyCount);
 
         ((System.Windows.Input.ICommand)tools.OpenClassicEnrollmentDictionaryNameCommand).Execute(null);
-        Assert.Equal("ClassicEnrollmentKey", tools.ClassicEnrollmentDictionaryName);
+        Assert.Equal("IL Enrolled Keys", tools.ClassicEnrollmentDictionaryName);
         tools.ClassicEnrollmentDictionaryName = "Front Gate Keys";
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.SaveClassicEnrollmentKeysToNewDictionaryCommand).Execute();
         Assert.False(tools.IsClassicEnrollmentDictionaryNameOpen);
@@ -686,7 +751,7 @@ public class ClassicEnrollmentEnrollmentTests
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.PrepareClassicEnrollmentSlotCommand).Execute();
         Assert.True(tools.IsClassicEnrollmentCollect);
         var nickRequest = Assert.Single(transport.Requests, r => r.Command == Command.SetSlotTagNick);
-        Assert.Equal("ClassicEnrollment", Encoding.UTF8.GetString(nickRequest.Data[2..]));
+        Assert.Equal("IL 01020304", Encoding.UTF8.GetString(nickRequest.Data[2..]));
 
         var stubEngine = new StubRecoveryEngine(new Dictionary<(int, byte), ulong>
         {
@@ -737,7 +802,7 @@ public class ClassicEnrollmentEnrollmentTests
         await ((ReactiveCommand<RxVoid, RxVoid>)tools.OpenClassicEnrollmentSlotPickerCommand).Execute();
         Assert.True(tools.IsClassicEnrollmentSlotPickerOpen);
         Assert.Equal(8, tools.ClassicEnrollmentWriteSlotTargets.Count);
-        Assert.Equal("ClassicEnrollment", tools.ClassicEnrollmentWriteSlotName);
+        Assert.Equal("IL 01020304", tools.ClassicEnrollmentWriteSlotName);
         var target = Assert.Single(tools.ClassicEnrollmentWriteSlotTargets, slot => slot.Index == 3);
         transport.Requests.Clear();
         await ((ReactiveCommand<SlotTargetViewModel, RxVoid>)tools.SelectClassicEnrollmentWriteSlotCommand).Execute(target);
@@ -752,6 +817,15 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Contains(transport.Requests,
             request => request.Command == Command.SetActiveSlot && request.Data.SequenceEqual(new byte[] { 2 }));
         Assert.Contains(transport.Requests, request => request.Command == Command.SlotDataConfigSave);
+
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.OpenClassicEnrollmentSlotPickerCommand).Execute();
+        await ((ReactiveCommand<SlotTargetViewModel, RxVoid>)tools.SelectClassicEnrollmentWriteSlotCommand)
+            .Execute(Assert.Single(tools.ClassicEnrollmentWriteSlotTargets, slot => slot.Index == 3));
+        tools.ClassicEnrollmentWriteSlotName = "  ";
+        transport.Requests.Clear();
+        await ((ReactiveCommand<RxVoid, RxVoid>)tools.LoadClassicEnrollmentToSlotCommand).Execute();
+        slotNickRequest = Assert.Single(transport.Requests, request => request.Command == Command.SetSlotTagNick);
+        Assert.Equal("IL 01020304", Encoding.UTF8.GetString(slotNickRequest.Data[2..]));
 
         await device.DisconnectAsync();
     }

@@ -2600,10 +2600,10 @@
     <value>选择模拟卡槽的显示方式。</value>
   </data>
   <data name="Settings_SlotStyleModern" xml:space="preserve">
-    <value>新样式</value>
+    <value>2行</value>
   </data>
   <data name="Settings_SlotStyleLegacy" xml:space="preserve">
-    <value>旧样式</value>
+    <value>列表</value>
   </data>
   <data name="Settings_AppSettingsTheyApplyRightAway" xml:space="preserve">
     <value>应用设置。立即生效，无需连接设备；Chameleon 本身的设置在其页面上。</value>
@@ -2660,7 +2660,7 @@
     <value>设置</value>
   </data>
   <data name="Settings_TrademarkNotice" xml:space="preserve">
-    <value>MIFARE®、MIFARE® Classic 和 MIFARE® Ultralight 是 NXP B.V. 的注册商标。HID™ 和 HID ProxCard™ 是 HID Global 的商标。EM4100 及相关产品名称是 EM Microelectronic-Marin SA 的商标。本应用与上述公司均无关联。</value>
+    <value>MIFARE®、MIFARE® Classic 和 MIFARE® Ultralight 是 NXP B.V. 的注册商标。HID™ 和 HID ProxCard™ 是 HID Global 的商标。EM4100 及相关产品名称是 EM Microelectronic-Marin SA 的商标。IronLogic 是 Iron Logic 旗下的门禁产品品牌。本应用与上述公司均无关联。</value>
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>版本 {0}</value>
@@ -3466,11 +3466,14 @@
   <data name="Status_CmdErr" xml:space="preserve">
     <value>命令失败</value>
   </data>
+  <data name="Settings_IlFork" xml:space="preserve">
+    <value>IL 分支</value>
+  </data>
   <data name="Settings_UpdateChannel" xml:space="preserve">
     <value>更新通道</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>官方更新可能会替换 IL 功能。</value>
+    <value>Stable official 提供 m0n5ter 的官方应用，但不包含部分功能，包括 IronLogic 密钥破解。在 Android 上可与此分支并存安装；在其他平台上，安装可能会替换此分支。您可能会失去此分支的功能。可通过下方链接在 GitHub 上找到此分支。</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
     <value>Stable IL</value>

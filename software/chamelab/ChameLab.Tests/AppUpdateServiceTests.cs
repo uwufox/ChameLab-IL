@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -109,6 +110,68 @@ public class AppUpdateServiceTests
     {
         var options = new AppUpdateViewModel().Channels;
         Assert.Equal([UpdateChannel.StableIL, UpdateChannel.StableOfficial], options.Select(option => option.Channel));
+    }
+
+    [Theory]
+    [InlineData("ru")]
+    [InlineData("en")]
+    [InlineData("de")]
+    [InlineData("es")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("ja")]
+    [InlineData("ko")]
+    [InlineData("pt")]
+    [InlineData("zh-Hans")]
+    public void SettingsLinksFollowUpdateChannel(string language)
+    {
+        var originalStore = AppServices.Store;
+        var previousCulture = CultureInfo.CurrentUICulture;
+        var previousStoreStatus = AppUpdateService.UpdatedByStore;
+        var store = new MemoryKeyValueStore();
+        AppServices.Register([], store);
+        AppSettings.Reload();
+        AppUpdateService.UpdatedByStore = true;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            var update = new AppUpdateViewModel();
+            var settings = new SettingsViewModel(new CardLibrary(store), new DictionaryLibrary(store), update);
+            var linkChanges = 0;
+            settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(settings.SocialLinks)) linkChanges++; };
+            var fork = Assert.Single(settings.SocialLinks);
+            Assert.Equal(SettingsViewModel.IlRepositoryUrl, fork.Url);
+            Assert.Equal("ilFork", fork.IconKey);
+            Assert.Equal(Strings.Settings_IlFork, fork.Name);
+
+            update.Channel = update.Channels.Single(c => c.Channel == UpdateChannel.StableOfficial);
+            Assert.DoesNotContain(settings.SocialLinks, link => link.Name is "Boosty" or "Patreon");
+            var reloaded = new SettingsViewModel(new CardLibrary(store), new DictionaryLibrary(store), new AppUpdateViewModel());
+            Assert.Equal(SettingsViewModel.IlRepositoryUrl, reloaded.SocialLinks[^1].Url);
+            Assert.True(reloaded.SocialLinks.Count > 1);
+            AppUpdateService.UpdatedByStore = false;
+            var links = settings.SocialLinks;
+            Assert.Equal(SettingsViewModel.WebsiteUrl, links[0].Url);
+            Assert.Equal(SettingsViewModel.IlRepositoryUrl, links[^1].Url);
+            Assert.Equal("ilFork", links[^1].IconKey);
+            var authorLinks = links.Skip(1).SkipLast(1).Select(link => link.Name).ToArray();
+            if (language == "ru")
+                Assert.Equal(OperatingSystem.IsIOS() ? ["Telegram", "MAX"] : ["Boosty", "Telegram", "MAX"], authorLinks);
+            else
+                Assert.Equal(OperatingSystem.IsIOS() ? ["Discord"] : ["Patreon", "Discord"], authorLinks);
+
+            AppUpdateService.UpdatedByStore = true;
+            update.Channel = update.Channels.Single(c => c.Channel == UpdateChannel.StableIL);
+            Assert.Equal(SettingsViewModel.IlRepositoryUrl, Assert.Single(settings.SocialLinks).Url);
+            Assert.Equal(2, linkChanges);
+        }
+        finally
+        {
+            AppUpdateService.UpdatedByStore = previousStoreStatus;
+            CultureInfo.CurrentUICulture = previousCulture;
+            AppServices.Register([], originalStore);
+            AppSettings.Reload();
+        }
     }
 
     [Fact]

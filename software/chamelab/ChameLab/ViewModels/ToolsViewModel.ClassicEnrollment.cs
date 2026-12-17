@@ -40,8 +40,9 @@ public sealed class ClassicEnrollmentSlotOption : ViewModelBase
 
 public sealed partial class ToolsViewModel
 {
-    private const string ClassicEnrollmentInitialSlotName = "ClassicEnrollment";
-    private const string ClassicEnrollmentDefaultDictionaryName = "ClassicEnrollmentKey";
+    private const string ClassicEnrollmentDefaultDictionaryName = "IL Enrolled Keys";
+    private static string ClassicEnrollmentDefaultName(byte[] uid) => $"IL {Convert.ToHexString(uid)}";
+
     private DictionaryLibrary _classicEnrollmentDictionaries = null!;
     private CardLibrary _classicEnrollmentCards = null!;
     private CardSave? _classicEnrollmentSourceCard;
@@ -185,6 +186,7 @@ public sealed partial class ToolsViewModel
             IsClassicEnrollmentSlotPickerOpen = false;
             IsClassicEnrollmentDictionaryNameOpen = false;
             ClassicEnrollmentDictionaryName = ClassicEnrollmentDefaultDictionaryName;
+            ClassicEnrollmentWriteSlotName = string.Empty;
             ClassicEnrollmentSlotWriteProgress = null;
             _classicEnrollmentResultFolder = string.Empty;
             ClassicEnrollmentCombinations = Array.Empty<ClassicEnrollmentCombination>();
@@ -497,7 +499,7 @@ public sealed partial class ToolsViewModel
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = ClassicEnrollmentInitialSlotName;
+    } = string.Empty;
 
     public bool IsClassicEnrollmentDictionaryNameOpen
     {
@@ -650,7 +652,7 @@ public sealed partial class ToolsViewModel
             ?? throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentSelectSlotBeforeWriteError);
         var slotCard = card.Clone();
         slotCard.Name = string.IsNullOrWhiteSpace(ClassicEnrollmentWriteSlotName)
-            ? ClassicEnrollmentInitialSlotName
+            ? ClassicEnrollmentDefaultName(card.Uid)
             : ClassicEnrollmentWriteSlotName.Trim();
         var progress = new Progress<MifareProgress>(p =>
             Dispatcher.UIThread.Post(() => ClassicEnrollmentSlotWriteProgress =
@@ -759,7 +761,7 @@ public sealed partial class ToolsViewModel
             atqa = source.Atqa;
         }
 
-        var slotCard = ClassicEnrollmentEnrollment.CreateSlotBlankCard(uid, sak, atqa, name: ClassicEnrollmentInitialSlotName);
+        var slotCard = ClassicEnrollmentEnrollment.CreateSlotBlankCard(uid, sak, atqa, name: ClassicEnrollmentDefaultName(uid));
         await client.WithSlotLockAsync(async () =>
         {
             await client.LoadCardToSlotAsync(slotCard, slot);
@@ -971,7 +973,7 @@ public sealed partial class ToolsViewModel
             var baseCard = _classicEnrollmentSlotCard ?? ClassicEnrollmentEnrollment.CreateSlotBlankCard(
                 Hex.TryParse(ClassicEnrollmentUidHex, out var u) && u.Length > 0 ? u : RandomUid.Generate(TagSpecificType.Mifare1024, 4));
             resultCard = baseCard.Clone();
-            var defaultName = $"IL {Convert.ToHexString(resultCard.Uid)}";
+            var defaultName = ClassicEnrollmentDefaultName(resultCard.Uid);
             resultCard.Name = _classicEnrollmentCards.IsReady
                 ? await _classicEnrollmentCards.FreeNameAsync(defaultName)
                 : defaultName;
@@ -1000,7 +1002,7 @@ public sealed partial class ToolsViewModel
             ClassicEnrollmentResultCard = resultCard;
             ClassicEnrollmentSlotSaveError = slotSaveError;
             ClassicEnrollmentResultName = string.IsNullOrWhiteSpace(resultCard.Name)
-                ? $"IL {Convert.ToHexString(resultCard.Uid)}"
+                ? ClassicEnrollmentDefaultName(resultCard.Uid)
                 : resultCard.Name;
             ClassicEnrollmentKnownKeysSaved = knownSaved;
             this.RaisePropertyChanged(nameof(ClassicEnrollmentSelectedFolderOption));
@@ -1059,7 +1061,7 @@ public sealed partial class ToolsViewModel
             || ClassicEnrollmentResultCard is not { } card) return;
 
         var copy = card.Clone();
-        var fallback = $"IL {Convert.ToHexString(copy.Uid)}";
+        var fallback = ClassicEnrollmentDefaultName(copy.Uid);
         var name = string.IsNullOrWhiteSpace(ClassicEnrollmentResultName)
             ? fallback
             : ClassicEnrollmentResultName.Trim();
@@ -1086,7 +1088,7 @@ public sealed partial class ToolsViewModel
     private Task SaveClassicEnrollmentCardAsync() => RunAsync(async () =>
     {
         if (!_classicEnrollmentCards.IsReady || ClassicEnrollmentResultCard is not { } card) return;
-        var fallback = $"IL {Convert.ToHexString(card.Uid)}";
+        var fallback = ClassicEnrollmentDefaultName(card.Uid);
         var name = string.IsNullOrWhiteSpace(ClassicEnrollmentResultName)
             ? await _classicEnrollmentCards.FreeNameAsync(fallback)
             : ClassicEnrollmentResultName.Trim();

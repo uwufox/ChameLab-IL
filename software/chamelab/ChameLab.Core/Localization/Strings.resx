@@ -971,10 +971,10 @@
     <value>Choose how emulation slots are displayed.</value>
   </data>
   <data name="Settings_SlotStyleModern" xml:space="preserve">
-    <value>New style</value>
+    <value>2 rows</value>
   </data>
   <data name="Settings_SlotStyleLegacy" xml:space="preserve">
-    <value>Old style</value>
+    <value>List</value>
   </data>
   <data name="Settings_AppSettingsTheyApplyRightAway" xml:space="preserve">
     <value>App settings. They apply right away and work without a device; the Chameleon's own settings are on its page.</value>
@@ -2630,7 +2630,7 @@
     <value>No records</value>
   </data>
   <data name="Settings_TrademarkNotice" xml:space="preserve">
-    <value>MIFARE®, MIFARE® Classic and MIFARE® Ultralight are registered trademarks of NXP B.V. HID™ and HID ProxCard™ are trademarks of HID Global. EM4100 and related product names are trademarks of EM Microelectronic-Marin SA. This app is not affiliated with any of them.</value>
+    <value>MIFARE®, MIFARE® Classic and MIFARE® Ultralight are registered trademarks of NXP B.V. HID™ and HID ProxCard™ are trademarks of HID Global. EM4100 and related product names are trademarks of EM Microelectronic-Marin SA. IronLogic is a brand of access control products by Iron Logic. This app is not affiliated with any of them.</value>
   </data>
   <data name="Backup_Invalid" xml:space="preserve">
     <value>Not a valid backup file.</value>
@@ -3607,11 +3607,14 @@
   <data name="Status_CmdErr" xml:space="preserve">
     <value>Command failed</value>
   </data>
+  <data name="Settings_IlFork" xml:space="preserve">
+    <value>IL fork</value>
+  </data>
   <data name="Settings_UpdateChannel" xml:space="preserve">
     <value>Update channel</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>Official updates may replace IL features.</value>
+    <value>Stable official offers m0n5ter's official app, without some features, including IronLogic key hacking. On Android it can be installed alongside this fork; on other platforms installation may replace the fork. You may lose this fork's features. The fork is available on GitHub at the link below.</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
     <value>Stable IL</value>

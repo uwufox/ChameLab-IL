@@ -2600,10 +2600,10 @@
     <value>Choisissez l'affichage des emplacements d'émulation.</value>
   </data>
   <data name="Settings_SlotStyleModern" xml:space="preserve">
-    <value>Nouveau style</value>
+    <value>2 rangées</value>
   </data>
   <data name="Settings_SlotStyleLegacy" xml:space="preserve">
-    <value>Ancien style</value>
+    <value>Liste</value>
   </data>
   <data name="Settings_AppSettingsTheyApplyRightAway" xml:space="preserve">
     <value>Réglages de l'application. Ils s'appliquent immédiatement et fonctionnent sans appareil ; ceux du Chameleon sont sur sa page.</value>
@@ -2660,7 +2660,7 @@
     <value>Réglages</value>
   </data>
   <data name="Settings_TrademarkNotice" xml:space="preserve">
-    <value>MIFARE®, MIFARE® Classic et MIFARE® Ultralight sont des marques déposées de NXP B.V. HID™ et HID ProxCard™ sont des marques de HID Global. EM4100 et les noms de produits associés sont des marques d'EM Microelectronic-Marin SA. Cette application n'est affiliée à aucune d'entre elles.</value>
+    <value>MIFARE®, MIFARE® Classic et MIFARE® Ultralight sont des marques déposées de NXP B.V. HID™ et HID ProxCard™ sont des marques de HID Global. EM4100 et les noms de produits associés sont des marques d'EM Microelectronic-Marin SA. IronLogic est une marque de produits de contrôle d'accès d'Iron Logic. Cette application n'est affiliée à aucune d'entre elles.</value>
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>Version {0}</value>
@@ -3466,11 +3466,14 @@
   <data name="Status_CmdErr" xml:space="preserve">
     <value>Échec de la commande</value>
   </data>
+  <data name="Settings_IlFork" xml:space="preserve">
+    <value>Fork IL</value>
+  </data>
   <data name="Settings_UpdateChannel" xml:space="preserve">
     <value>Canal de mise à jour</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>Les mises à jour officielles peuvent remplacer les fonctions IL.</value>
+    <value>Stable official propose l'application officielle de m0n5ter sans certaines fonctions, notamment le piratage de clés IronLogic. Sur Android, elle peut être installée à côté de ce fork ; sur les autres plateformes, l'installation peut remplacer le fork. Vous risquez de perdre les fonctions de ce fork. Il est disponible sur GitHub via le lien ci-dessous.</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
     <value>Stable IL</value>

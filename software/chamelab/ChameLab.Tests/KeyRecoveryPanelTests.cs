@@ -365,6 +365,50 @@ public class KeyRecoveryPanelTests
         finally { AppSettings.Set("cardsWriteGeneration", original); }
     }
 
+    [Fact]
+    public void Gen2WriteEnablesAfterRecoveryFinishesWhileHostWasBusy()
+    {
+        var busy = false;
+        var source = new CardSave
+        {
+            Tag = TagSpecificType.MifareMini, Uid = [9, 8, 7, 6], Sak = 9, Atqa = [4, 0],
+            Data = Enumerable.Range(0, 20).Select(MifareClassic.BlankBlock).ToList(),
+        };
+        var writer = new MifareWriteViewModel(new DeviceService([]),
+            new DictionaryLibrary(new MemoryKeyValueStore()), () => source, work => work(), _ => { }, _ => { },
+            isConnected: () => true, isHostBusy: () => busy, generationSettingKey: null, manageKeySources: false);
+        writer.SelectedGeneration = MagicGeneration.Gen2;
+        writer.Reset(source);
+        var target = new MifareDump(MifareClassicType.Mini, [1, 2, 3, 4]);
+        typeof(MifareKeyRecoveryViewModel).GetProperty(nameof(MifareKeyRecoveryViewModel.Target))!
+            .SetValue(writer.WriteRecovery, target);
+
+        busy = true;
+        writer.RaiseHostStateChanged();
+        var key = Convert.FromHexString("FFFFFFFFFFFF");
+        for (var sector = 0; sector < target.SectorCount; sector++)
+        {
+            target.KeyA[sector] = key;
+            target.KeyB[sector] = key;
+            writer.WriteRecovery.ApplyKey(new MifareKeyProgress(sector, MfKeyType.A, MifareKeyPhase.Found, 1, 1, key));
+            writer.WriteRecovery.ApplyKey(new MifareKeyProgress(sector, MfKeyType.B, MifareKeyPhase.Found, 1, 1, key));
+        }
+        Assert.True(writer.HasRequiredWriteKeys);
+        Assert.False(writer.WriteNowCommand.CanExecute(null));
+
+        busy = false;
+        writer.RaiseHostStateChanged();
+        Assert.True(writer.WriteNowCommand.CanExecute(null));
+        busy = true;
+        writer.RaiseHostStateChanged();
+        Assert.False(writer.WriteNowCommand.CanExecute(null));
+        writer.IsWriteSuccessful = true;
+        Assert.False(writer.WriteAnotherCommand.CanExecute(null));
+        busy = false;
+        writer.RaiseHostStateChanged();
+        Assert.True(writer.WriteAnotherCommand.CanExecute(null));
+    }
+
     [Theory]
     [InlineData(false, 3)]
     [InlineData(true, 4)]

@@ -124,12 +124,12 @@ public sealed class MifareWriteViewModel : ViewModelBase
             this.WhenAnyValue(x => x.IsConnected, x => x.CanChangeWriteOptions, (online, editable) => online && editable));
         WriteNowCommand = ReactiveCommand.CreateFromTask(WriteNowAsync,
             this.WhenAnyValue(x => x.IsConnected, x => x.IsWriting, x => x.IsWriteSuccessful,
-                x => x.HasRequiredWriteKeys, x => x.WriteAccessConditionsError, x => x.WriteRecovery.IsDumpRunning,
-                (online, writing, succeeded, keysReady, accessError, recovering) =>
-                    online && !writing && !recovering && !_isHostBusy() && !succeeded && keysReady && accessError is null));
+                x => x.HasRequiredWriteKeys, x => x.WriteAccessConditionsError, x => x.WriteRecovery.IsDumpRunning, x => x.IsHostBusy,
+                (online, writing, succeeded, keysReady, accessError, recovering, busy) =>
+                    online && !writing && !recovering && !busy && !succeeded && keysReady && accessError is null));
         WriteAnotherCommand = ReactiveCommand.CreateFromTask(WriteAnotherAsync,
-            this.WhenAnyValue(x => x.IsConnected, x => x.IsWriting, x => x.IsWriteSuccessful, x => x.WriteRecovery.IsDumpRunning,
-                (online, writing, succeeded, recovering) => online && !writing && !recovering && !_isHostBusy() && succeeded));
+            this.WhenAnyValue(x => x.IsConnected, x => x.IsWriting, x => x.IsWriteSuccessful, x => x.WriteRecovery.IsDumpRunning, x => x.IsHostBusy,
+                (online, writing, succeeded, recovering, busy) => online && !writing && !recovering && !busy && succeeded));
         CancelWriteCommand = ReactiveCommand.Create(CancelWrite,
             this.WhenAnyValue(x => x.IsWriting));
 
@@ -224,6 +224,7 @@ public sealed class MifareWriteViewModel : ViewModelBase
         : Strings.Cards_InvalidWriteAccessConditions;
 
     public bool IsConnected => _isConnected();
+    public bool IsHostBusy => _isHostBusy();
 
     public bool IsWriting
     {
@@ -299,6 +300,7 @@ public sealed class MifareWriteViewModel : ViewModelBase
     public void RaiseHostStateChanged()
     {
         this.RaisePropertyChanged(nameof(IsConnected));
+        this.RaisePropertyChanged(nameof(IsHostBusy));
         this.RaisePropertyChanged(nameof(CanChangeWriteOptions));
         this.RaisePropertyChanged(nameof(HasRequiredWriteKeys));
         this.RaisePropertyChanged(nameof(WriteKeyHint));

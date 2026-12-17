@@ -468,7 +468,7 @@
             <c:SettingRow Classes="setting">
               <Border Classes="iconwell blue"><PathIcon Data="{StaticResource Icon.upload}" /></Border>
               <TextBlock Text="{x:Static loc:Strings.Settings_UpdateChannel}" FontWeight="SemiBold" />
-              <TextBlock Classes="caption" Text="{x:Static loc:Strings.Settings_UpdateChannelCaption}" />
+              <TextBlock Classes="caption" Text="{x:Static loc:Strings.Settings_UpdateChannelCaption}" TextWrapping="Wrap" />
               <ComboBox Classes="control" ItemsSource="{Binding AppUpdate.Channels}" SelectedItem="{Binding AppUpdate.Channel}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:UpdateChannelOption">
@@ -503,10 +503,7 @@
       </StackPanel>
     </ScrollViewer>
 
-    <!-- The website, the support page (Boosty in the Russian UI, Patreon elsewhere; not in
-         store copies), then community channels: Telegram and MAX in the Russian UI, Discord
-         everywhere else. Short of room, they drop their labels by priority: MAX first, then
-         Discord, Telegram, the website, and the support page last. -->
+    <!-- Official links are followed by the IL fork; the IL channel shows only the fork. -->
     <Border Grid.Row="1" Classes="card linksbar">
       <ItemsControl Classes="links" ItemsSource="{Binding SocialLinks}">
         <ItemsControl.ItemsPanel>
@@ -515,6 +512,7 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:SocialLink">
             <Button Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).OpenLinkCommand}"
+                    AutomationProperties.Name="{Binding Name}"
                     CommandParameter="{Binding Url}" ToolTip.Tip="{Binding Url}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Data="{Binding IconKey, Converter={x:Static conv:IconGeometryConverter.Instance}}" Classes.accent="{Binding Accent}" /><TextBlock Text="{Binding Name}" VerticalAlignment="Center" />

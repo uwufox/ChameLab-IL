@@ -2600,10 +2600,10 @@
     <value>エミュレーションスロットの表示方法を選択します。</value>
   </data>
   <data name="Settings_SlotStyleModern" xml:space="preserve">
-    <value>新しいスタイル</value>
+    <value>2行</value>
   </data>
   <data name="Settings_SlotStyleLegacy" xml:space="preserve">
-    <value>古いスタイル</value>
+    <value>リスト</value>
   </data>
   <data name="Settings_AppSettingsTheyApplyRightAway" xml:space="preserve">
     <value>アプリの設定。すぐに反映され、デバイスなしでも使えます。Chameleon 本体の設定はそのページにあります。</value>
@@ -2660,7 +2660,7 @@
     <value>設定</value>
   </data>
   <data name="Settings_TrademarkNotice" xml:space="preserve">
-    <value>MIFARE®、MIFARE® Classic、MIFARE® Ultralight は NXP B.V. の登録商標です。HID™ と HID ProxCard™ は HID Global の商標です。EM4100 および関連製品名は EM Microelectronic-Marin SA の商標です。本アプリはこれらのいずれとも提携していません。</value>
+    <value>MIFARE®、MIFARE® Classic、MIFARE® Ultralight は NXP B.V. の登録商標です。HID™ と HID ProxCard™ は HID Global の商標です。EM4100 および関連製品名は EM Microelectronic-Marin SA の商標です。IronLogic は Iron Logic の入退室管理製品のブランドです。本アプリはこれらのいずれとも提携していません。</value>
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>バージョン {0}</value>
@@ -3466,11 +3466,14 @@
   <data name="Status_CmdErr" xml:space="preserve">
     <value>コマンドが失敗しました</value>
   </data>
+  <data name="Settings_IlFork" xml:space="preserve">
+    <value>IL フォーク</value>
+  </data>
   <data name="Settings_UpdateChannel" xml:space="preserve">
     <value>アップデートチャネル</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>公式アップデートによって IL の機能が置き換わる場合があります。</value>
+    <value>Stable official では m0n5ter の公式アプリを入手できますが、IronLogic キーのハックなど一部の機能はありません。Android ではこのフォークと並べてインストールできますが、他のプラットフォームではフォークが置き換わる場合があります。このフォークの機能が失われる可能性があります。フォークは以下のリンクから GitHub で入手できます。</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
     <value>Stable IL</value>

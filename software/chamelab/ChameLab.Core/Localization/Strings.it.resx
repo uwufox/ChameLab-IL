@@ -2600,10 +2600,10 @@
     <value>Scegli come visualizzare gli slot di emulazione.</value>
   </data>
   <data name="Settings_SlotStyleModern" xml:space="preserve">
-    <value>Nuovo stile</value>
+    <value>2 righe</value>
   </data>
   <data name="Settings_SlotStyleLegacy" xml:space="preserve">
-    <value>Vecchio stile</value>
+    <value>Elenco</value>
   </data>
   <data name="Settings_AppSettingsTheyApplyRightAway" xml:space="preserve">
     <value>Impostazioni dell'app. Si applicano subito e funzionano senza dispositivo; le impostazioni del Chameleon stesso sono nella sua pagina.</value>
@@ -2660,7 +2660,7 @@
     <value>Impostazioni</value>
   </data>
   <data name="Settings_TrademarkNotice" xml:space="preserve">
-    <value>MIFARE®, MIFARE® Classic e MIFARE® Ultralight sono marchi registrati di NXP B.V. HID™ e HID ProxCard™ sono marchi di HID Global. EM4100 e i nomi di prodotti correlati sono marchi di EM Microelectronic-Marin SA. Questa app non è affiliata a nessuno di essi.</value>
+    <value>MIFARE®, MIFARE® Classic e MIFARE® Ultralight sono marchi registrati di NXP B.V. HID™ e HID ProxCard™ sono marchi di HID Global. EM4100 e i nomi di prodotti correlati sono marchi di EM Microelectronic-Marin SA. IronLogic è un marchio di prodotti per il controllo degli accessi di Iron Logic. Questa app non è affiliata a nessuno di essi.</value>
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>Versione {0}</value>
@@ -3466,11 +3466,14 @@
   <data name="Status_CmdErr" xml:space="preserve">
     <value>Comando non riuscito</value>
   </data>
+  <data name="Settings_IlFork" xml:space="preserve">
+    <value>Fork IL</value>
+  </data>
   <data name="Settings_UpdateChannel" xml:space="preserve">
     <value>Canale di aggiornamento</value>
   </data>
   <data name="Settings_UpdateChannelCaption" xml:space="preserve">
-    <value>Gli aggiornamenti ufficiali possono sostituire le funzioni IL.</value>
+    <value>Stable official offre l'app ufficiale di m0n5ter senza alcune funzioni, tra cui l'hacking delle chiavi IronLogic. Su Android può essere installata accanto a questo fork; su altre piattaforme l'installazione può sostituirlo. Potresti perdere le funzioni di questo fork, disponibile su GitHub al link seguente.</value>
   </data>
   <data name="Settings_UpdateChannelStable" xml:space="preserve">
     <value>Stable IL</value>

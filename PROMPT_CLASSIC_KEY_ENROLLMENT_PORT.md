@@ -98,6 +98,9 @@ Core wizard files:
 - `software/chamelab/ChameLab/ViewModels/ToolsViewModel.ClassicEnrollment.cs`
 - `software/chamelab/ChameLab/ViewModels/ToolsViewModel.cs`
 - `software/chamelab/ChameLab/ViewModels/ToolsViewModel.Plugins.cs`
+- `software/chamelab/ChameLab/ViewModels/MifareWriteViewModel.cs`,
+  `MifareKeyRecoveryViewModel.cs`, `CardsViewModel.cs`
+- `software/chamelab/ChameLab/Controls/MifareWritePanel.axaml`
 - `software/chamelab/ChameLab/Views/ToolsView.axaml`
 - `software/chamelab/ChameLab.Tests/ClassicEnrollmentTests.cs`
 - `software/chamelab/ChameLab.Core/Localization/Strings.resx`
@@ -282,10 +285,43 @@ git --no-pager diff --stat <TARGET_COMMIT> 4411624701cb783a21b52a8b57fd8bb646ee4
 - `software/chamelab/ChameLab.Core/Localization/Strings.resx`,
   `Strings.ru.resx`; сверить все `Strings.*.resx` с базой новой версии.
 - `software/chamelab/ChameLab.Tests/ClassicEnrollmentTests.cs`,
-  `LocalizationTests.cs`, `MifareWorkflowTests.cs`.
+  `KeyRecoveryPanelTests.cs`, `LocalizationTests.cs`, `MifareWorkflowTests.cs`.
 - `software/chamelab/ChameLab.Plugins/Examples/classic-key-enrollment/`:
   `manifest.json`, `main.lua`, `icon.svg`, `README.md`; описание в
   `docs/lua-plugins.md`. Это независимая реализация, не замена C#-визарду.
+
+**Кнопка записи после автопоиска ключей.** Если все ключи целевой метки
+найдены, а запись всё равно недоступна, проверить реактивное обновление
+`CanExecute`, а не ослаблять проверку ключей. Раньше `WriteNowCommand` и
+`WriteAnotherCommand` вызывали `_isHostBusy()` внутри селектора, но не
+наблюдали за изменением занятости: после завершения автопоиска кнопка могла
+остаться выключенной. В `MifareWriteViewModel` `IsHostBusy` отражает состояние
+хоста, обе команды наблюдают его через `WhenAnyValue`, а
+`RaiseHostStateChanged()` уведомляет об изменении. `ToolsViewModel.ClassicEnrollment`
+вызывает это уведомление при изменении `IsBusy`; общий компонент также
+используется экраном карт, поэтому проверить и `CardsViewModel`.
+Сохранить остальные условия команд: для Gen2 по-прежнему нужны оба ключа
+каждого сектора; во время поиска или другой операции запись запрещена.
+
+Перенести регрессионные проверки в `KeyRecoveryPanelTests` и
+`ClassicEnrollmentTests`: готовые ключи при занятом хосте, активация после
+освобождения, повторная блокировка и доступность записи следующей метки.
+Проверить реальную запись на тестовую метку при наличии оборудования.
+Пользователь подтвердил исправление в Windows. Исторические patch-снимки от
+2026-12-16 этого исправления не содержат; брать его из актуального исходника.
+
+```powershell
+dotnet test software\chamelab\ChameLab.Tests\ChameLab.Tests.csproj -c Release --no-restore --filter "FullyQualifiedName~KeyRecoveryPanelTests|FullyQualifiedName~ClassicEnrollment"
+```
+
+**Имена по умолчанию.** При подготовке и записи в слот использовать
+`IL <UID>` с полным UID в верхнем регистре без пробелов внутри UID, например
+`IL 6ABD5242`. Брать фактический UID новой или выбранной сохранённой карты,
+заново рассчитывать имя при повторной подготовке и использовать его при пустом
+поле имени слота. Пользовательское имя слота сохранять. Новый словарь ключей
+по умолчанию называется `IL Enrolled Keys`, но его имя также можно изменить.
+Проверять оба размера UID, существующую карту и собственные имена пользователя;
+исторические patch-снимки от 2026-12-16 этих изменений не содержат.
 
 Проверить сбор и восстановление nonce, подбор комбинаций, выбор не первого
 слота, запись/сохранение и отмену, уход устройства и повторное подключение.
@@ -438,8 +474,16 @@ dotnet build software\chamelab\ChameLab.Desktop\ChameLab.Desktop.csproj -c Relea
 - По умолчанию `Stable IL`, отдельно выбирается `Stable official`; настройка
   сохраняется. IL-канал выбирает наибольший стабильный `il-vX.Y.Z` из
   `uwufox/ChameLab-IL`, пропуская draft/prerelease; официальный канал
-  использует официальный источник. Официальное обновление может заменить
-  IL-функции — сохранять предупреждение. Версию берут из entry assembly.
+  использует официальный источник. Предупреждать, что официальное приложение
+  m0n5ter не содержит некоторые IL-функции, включая хак ключей IronLogic:
+  на Android приложения могут устанавливаться рядом благодаря разным ID,
+  но на других платформах установка может заменить форк. В частности, Windows
+  использует тот же AppId и каталог, что оригинал. Версию берут из entry assembly.
+- В нижней панели настроек при `Stable IL` показывать только ссылку `IL форк`
+  на `uwufox/ChameLab-IL`; при `Stable official` сохранять все ссылки автора
+  для текущего языка и добавлять ссылку форка последней. Переключение канала
+  должно обновлять панель сразу, без перезапуска. Сохранить переводы названия
+  и иконку `Icon.ilFork`.
 - Windows: `ChameLab.Desktop/DesktopSetup.cs`, `Program.cs`, `SetupWindow.cs`,
   `ChameLab/Services/DesktopInstallation.cs`. Сохранить выбор и проверку
   установщика, загрузку и запуск setup без браузера, а также приветствие IL.

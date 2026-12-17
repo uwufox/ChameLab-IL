@@ -25,6 +25,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         : base(() => Strings.Settings_Settings, "settings")
     {
         AppUpdate = appUpdate;
+        AppUpdate.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppUpdateViewModel.Channel))
+                this.RaisePropertyChanged(nameof(SocialLinks));
+        };
         _cards = cards;
         _dictionaries = dictionaries;
 
@@ -301,6 +306,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     ];
 
     public const string WebsiteUrl = "https://m0n5ter.github.io/ChameLab/";
+    public const string IlRepositoryUrl = "https://github.com/" + AppUpdateService.IlRepository;
 
     // Boosty takes Russian cards, Patreon the rest of the world
     private static readonly SocialLink Boosty = new("Boosty", "https://boosty.to/chamelab", "heart", 5, Accent: true);
@@ -313,16 +319,17 @@ public sealed class SettingsViewModel : PageViewModelBase
     private static bool ShowsSupportLink => !AppUpdateService.UpdatedByStore && !OperatingSystem.IsIOS();
 
     /// <summary>
-    /// Links for the About card: the website first, then the support page (Boosty in the Russian UI,
-    /// Patreon in the others), then the Russian-speaking channels in the Russian UI and Discord in
-    /// every other language. Read afresh when the views are rebuilt for a
-    /// new language (the website's name is localized).
+    /// The IL channel shows only the fork link. The official channel retains the localized
+    /// author links, followed by the fork. Read afresh when views are rebuilt for a new language.
     /// </summary>
     public IReadOnlyList<SocialLink> SocialLinks =>
     [
-        new(Strings.Settings_Website, WebsiteUrl, "web", 4),
-        .. SupportLink is { } support ? [support] : Array.Empty<SocialLink>(),
-        .. Russian ? RussianLinks : [Discord],
+        .. AppUpdate.Channel.Channel == UpdateChannel.StableOfficial
+            ? [new SocialLink(Strings.Settings_Website, WebsiteUrl, "web", 4),
+                .. SupportLink is { } support ? [support] : Array.Empty<SocialLink>(),
+                .. Russian ? RussianLinks : [Discord]]
+            : Array.Empty<SocialLink>(),
+        new(Strings.Settings_IlFork, IlRepositoryUrl, "ilFork", 6),
     ];
 
     private static bool Russian => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";

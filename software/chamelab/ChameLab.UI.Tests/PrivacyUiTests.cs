@@ -113,6 +113,39 @@ public sealed class PrivacyUiTests
             };
             window.Content = settings;
             window.UpdateLayout();
+            var updateRow = settings.GetVisualDescendants().OfType<SettingRow>()
+                .Single(row => row.Children.OfType<TextBlock>().Any(text => text.Text == Strings.Settings_UpdateChannelCaption));
+            ((Control)updateRow.Parent!).IsVisible = true;
+            window.UpdateLayout();
+            var updateCaption = updateRow.Children.OfType<TextBlock>()
+                .Single(text => text.Text == Strings.Settings_UpdateChannelCaption);
+            Assert.True(updateCaption.Bounds.Height > updateCaption.FontSize * 2);
+            Assert.True(updateCaption.Bounds.Right <= updateRow.Bounds.Width);
+            var forkLink = settings.GetVisualDescendants().OfType<Button>()
+                .Single(button => Equals(button.CommandParameter, SettingsViewModel.IlRepositoryUrl));
+            Assert.True(forkLink.IsEffectivelyVisible);
+            var settingsVm = (SettingsViewModel)settings.DataContext!;
+            Assert.Same(settingsVm.OpenLinkCommand, forkLink.Command);
+            Assert.NotNull(forkLink.GetVisualDescendants().OfType<PathIcon>().Single().Data);
+            var storeStatus = AppUpdateService.UpdatedByStore;
+            AppUpdateService.UpdatedByStore = true;
+            try
+            {
+                settingsVm.AppUpdate.Channel = settingsVm.AppUpdate.Channels.Single(c => c.Channel == UpdateChannel.StableOfficial);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var linkBar = settings.GetVisualDescendants().OfType<ItemsControl>().Single(c => c.Classes.Contains("links"));
+                var buttons = linkBar.GetVisualDescendants().OfType<Button>().ToArray();
+                Assert.True(buttons.Length > 1);
+                Assert.Equal(SettingsViewModel.IlRepositoryUrl, buttons[^1].CommandParameter);
+                settingsVm.AppUpdate.Channel = settingsVm.AppUpdate.Channels.Single(c => c.Channel == UpdateChannel.StableIL);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.Equal(SettingsViewModel.IlRepositoryUrl,
+                    Assert.Single(linkBar.GetVisualDescendants().OfType<Button>()).CommandParameter);
+            }
+            finally { AppUpdateService.UpdatedByStore = storeStatus; }
+
             ToggleSwitch ToggleFor(string label) => settings.GetVisualDescendants().OfType<Grid>()
                 .Where(g => g.Children.OfType<TextBlock>().Any(t => t.Text == label))
                 .SelectMany(g => g.Children.OfType<ToggleSwitch>()).Single();
