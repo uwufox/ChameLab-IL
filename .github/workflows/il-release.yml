@@ -86,6 +86,19 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "firmware-version=$firmware_version" >> "$GITHUB_OUTPUT"
 
+  start_guard:
+    name: Start release runner guard
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start independent guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run il-release-guard.yml --repo "$GITHUB_REPOSITORY" --ref IL \
+            -f run_id="$GITHUB_RUN_ID" -f head_sha="$GITHUB_SHA"
+
   checks:
     name: Run .NET checks
     needs: release_info
@@ -129,7 +142,7 @@ jobs:
 
   create_release:
     name: Assemble assets and publish release
-    needs: [release_info, checks, firmware, client, gui]
+    needs: [release_info, start_guard, checks, firmware, client, gui]
     runs-on: ubuntu-latest
     permissions:
       contents: write

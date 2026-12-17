@@ -520,6 +520,24 @@ dotnet build software\chamelab\ChameLab.Desktop\ChameLab.Desktop.csproj -c Relea
   `LibrarySqliteTests.cs`, `BleTransportTests.cs`, `MifareWorkflowTests.cs`;
   другие тесты перечислены в соответствующих разделах. Проверить отмену
   polling, переходы экранов, закрытие формы во время поиска и ошибки БД.
+- **Асинхронное восстановление ключей:** в
+  `ChameLab.Tests/EmulatorCaptureTests.cs` появление ключа или завершение
+  `RefreshAsync` не означает окончания фонового восстановления. В тесте
+  `NewNonceQueuesLatestSnapshotWithoutCancellingOrHidingOtherKeys` перед
+  изменением данных дождаться `!capture.IsRecovering`, а перед проверкой
+  отложенного запроса — сигнала `SectorEngine.DelayedStarted`; общие очереди
+  запросов и ожиданий должны быть потокобезопасными. Проверять, что после
+  освобождения запроса обработан именно последний снимок нонсов, а ключ другой
+  группы сохранился. В `SavingWithCollectionDisabledClearsUiOnlyAfterSuccessfulSave`
+  также дождаться завершения восстановления перед отключением сбора.
+  Эти исправления находятся в коммите `5c0573b` и не входят в старые снимки
+  патчей из раздела 8. Не заменять синхронизацию фиксированными задержками.
+  Проверка:
+
+  ```powershell
+  dotnet test software\chamelab\ChameLab.Tests\ChameLab.Tests.csproj -c Release --no-restore --filter "FullyQualifiedName~EmulatorCaptureTests"
+  ```
+
 - `.gitignore`: локальные сборки, пакеты, ключи подписи и личные настройки
   не должны случайно попадать в коммит. Эта шпаргалка добавлена явно, хотя
   правило исключения сохраняется. Папка

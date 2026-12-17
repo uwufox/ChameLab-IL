@@ -19,6 +19,11 @@
 Download packages from the [latest ChameLab-IL release](https://github.com/uwufox/ChameLab-IL/releases/latest).
 This link becomes available once the first stable release is published.
 
+The manually started IL release workflow launches a separate guard that retries failed
+jobs only when GitHub reports hosted runner capacity shortages. Other failures and
+manual cancellation stop the guard. GitHub limits a run to 50 retries; its artifacts
+also expire, so an old release attempt may require a new build.
+
 ## Authorized use
 
 ChameLab is intended for RFID/NFC research, diagnostics, education and compatibility testing.

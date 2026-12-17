@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Test release runner guard
+        run: node --test .github/scripts/release-guard.test.mjs
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '11.0.x'

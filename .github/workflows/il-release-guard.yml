@@ -1,0 +1,45 @@
+name: IL release runner guard
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Release workflow run ID
+        required: true
+        type: string
+      head_sha:
+        description: Release commit SHA
+        required: true
+        type: string
+      last_retried_attempt:
+        description: Last attempt retried by the guard
+        required: false
+        default: '0'
+        type: string
+
+concurrency:
+  group: il-release-guard-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Check out the guard workflow commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Monitor and retry runner capacity failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.run_id }}
+          RELEASE_SHA: ${{ inputs.head_sha }}
+          LAST_RETRIED_ATTEMPT: ${{ inputs.last_retried_attempt }}
+        run: node .github/scripts/release-guard.mjs
