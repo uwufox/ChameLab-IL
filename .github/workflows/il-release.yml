@@ -182,12 +182,11 @@ jobs:
           awk -v version="v$APP_VERSION" '
             index($0, "## [" version "]") == 1 { release = 1; next }
             release && /^## / { exit }
-            release && /^### Summary[[:space:]]*$/ { summary = 1; next }
-            summary && /^### / { exit }
-            summary && /^[[:space:]]*-/ { sub(/^[[:space:]]*/, ""); print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/changelog-summary.md"
-          if [[ ! -s "$RUNNER_TEMP/changelog-summary.md" ]]; then
-            echo "::error::CHANGELOG.md must contain a Summary for v$APP_VERSION"
+            release { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/changelog-release.md"
+          if ! grep -q '^### Summary' "$RUNNER_TEMP/changelog-release.md" ||
+             ! grep -q '^### Details' "$RUNNER_TEMP/changelog-release.md"; then
+            echo "::error::CHANGELOG.md must contain Summary and Details for v$APP_VERSION"
             exit 1
           fi
           rm -f release-artifacts/SHA256SUMS
@@ -197,7 +196,7 @@ jobs:
             echo
             echo "IL features include NFC KeyEnrollment IronLogic and a configurable slot list style."
             echo
-            cat "$RUNNER_TEMP/changelog-summary.md"
+            cat "$RUNNER_TEMP/changelog-release.md"
             echo
             echo "[Full changelog]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md) · [Список изменений]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.ru.md)"
             echo

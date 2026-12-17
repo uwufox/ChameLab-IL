@@ -175,11 +175,64 @@ public sealed class AutoConnectTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(TransportKind.Serial)]
+    [InlineData(TransportKind.Ble)]
+    public async Task FailedAutoConnectRetriesWhileDeviceRemainsVisible(TransportKind kind)
+    {
+        var target = kind == TransportKind.Serial ? Usb1 : Ble1;
+        AutoConnectDevices.Set(target, true);
+
+        var scanner = new FakeScanner(kind) { FailConnect = true };
+        var device = new DeviceService([scanner]);
+        var vm = new ConnectViewModel(device, new DeviceSharingService(device));
+        try
+        {
+            vm.StartWatching();
+            vm.Apply([target], [kind]);
+            await vm.ActiveAutoConnectTask!;
+
+            Assert.Equal(ConnectionState.Disconnected, device.State);
+            Assert.Single(scanner.ConnectAttempts);
+
+            // A new scan must not start another attempt immediately.
+            vm.Apply([target], [kind]);
+            Assert.Single(scanner.ConnectAttempts);
+
+            scanner.FailConnect = false;
+            await Task.Delay(TimeSpan.FromMilliseconds(2200));
+            vm.Apply([target], [kind]);
+            await vm.ActiveAutoConnectTask!;
+
+            Assert.Equal(ConnectionState.Connected, device.State);
+            Assert.Equal(2, scanner.ConnectAttempts.Count);
+        }
+        finally
+        {
+            vm.StopWatching();
+            await device.DisconnectAsync();
+        }
+    }
+
     [Fact]
-    public async Task FailedAutoConnectDoesNotLoopUntilDeviceReappears()
+    public async Task StoppingWatchCancelsFirstAutomaticConnectionAttempt()
     {
         AutoConnectDevices.Set(Usb1, true);
+        var scanner = new FakeScanner { BlockConnect = true };
+        var device = new DeviceService([scanner]);
+        var vm = new ConnectViewModel(device, new DeviceSharingService(device));
+        vm.StartWatching();
+        vm.Apply([Usb1], [TransportKind.Serial]);
+        await scanner.ConnectStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.StopWatching();
+        await vm.ActiveAutoConnectTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(ConnectionState.Disconnected, device.State);
+    }
 
+    [Fact]
+    public async Task DisablingAutoConnectPreventsRetryAfterFailure()
+    {
+        AutoConnectDevices.Set(Usb1, true);
         var scanner = new FakeScanner { FailConnect = true };
         var device = new DeviceService([scanner]);
         var vm = new ConnectViewModel(device, new DeviceSharingService(device));
@@ -188,25 +241,47 @@ public sealed class AutoConnectTests : IDisposable
             vm.StartWatching();
             vm.Apply([Usb1], [TransportKind.Serial]);
             await vm.ActiveAutoConnectTask!;
-
-            Assert.Equal(ConnectionState.Disconnected, device.State);
-            Assert.Single(scanner.ConnectAttempts);
-
-            // Repeated poll with the same candidate still present must not retry.
-            vm.Apply([Usb1], [TransportKind.Serial]);
-            Assert.Single(scanner.ConnectAttempts);
-
-            // Unplugging and plugging back in clears the failure latch and retries.
+            vm.AutoConnectSelected = false;
             scanner.FailConnect = false;
-            vm.Apply([], [TransportKind.Serial]);
+            await Task.Delay(TimeSpan.FromMilliseconds(2200));
             vm.Apply([Usb1], [TransportKind.Serial]);
-            await vm.ActiveAutoConnectTask!;
+            Assert.Single(scanner.ConnectAttempts);
+            Assert.Equal(ConnectionState.Disconnected, device.State);
 
+            vm.AutoConnectSelected = true;
+            await vm.ActiveAutoConnectTask!;
             Assert.Equal(ConnectionState.Connected, device.State);
-            Assert.Equal(2, scanner.ConnectAttempts.Count);
         }
         finally
         {
+            vm.StopWatching();
+            await device.DisconnectAsync();
+        }
+    }
+
+    [Fact]
+    public async Task AutomaticConnectionWaitsForBackgroundScanToFinish()
+    {
+        AutoConnectDevices.Set(Usb1, true);
+        var scanner = new SlowScanner();
+        var device = new DeviceService([scanner]);
+        var vm = new ConnectViewModel(device, new DeviceSharingService(device));
+        try
+        {
+            vm.StartWatching();
+            await scanner.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            vm.Apply([Usb1], [TransportKind.Serial]);
+            Assert.Empty(scanner.ConnectAttempts);
+            scanner.Finish.TrySetResult();
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (vm.ActiveAutoConnectTask is null && DateTime.UtcNow < deadline) await Task.Delay(10);
+            Assert.NotNull(vm.ActiveAutoConnectTask);
+            await vm.ActiveAutoConnectTask!.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(ConnectionState.Connected, device.State);
+        }
+        finally
+        {
+            scanner.Finish.TrySetResult();
             vm.StopWatching();
             await device.DisconnectAsync();
         }
@@ -345,6 +420,24 @@ public sealed class AutoConnectTests : IDisposable
             return [];
         }
         public ITransport Create(TransportCandidate candidate) => throw new NotSupportedException();
+    }
+
+    private sealed class SlowScanner : ITransportScanner
+    {
+        private readonly FakeScanner _inner = new();
+        public TransportKind Kind => TransportKind.Serial;
+        public string DisplayName => "Slow scanner";
+        public AutoScan AutoScan => AutoScan.Poll;
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Finish { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public List<string> ConnectAttempts => _inner.ConnectAttempts;
+        public async Task<IReadOnlyList<TransportCandidate>> ScanAsync(CancellationToken ct = default)
+        {
+            Started.TrySetResult();
+            await Finish.Task.WaitAsync(ct);
+            return [Usb1];
+        }
+        public ITransport Create(TransportCandidate candidate) => _inner.Create(candidate);
     }
 
     private sealed class FakeScanner(TransportKind kind = TransportKind.Serial) : ITransportScanner

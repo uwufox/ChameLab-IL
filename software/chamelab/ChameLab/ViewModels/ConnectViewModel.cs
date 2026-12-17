@@ -79,7 +79,7 @@ public sealed class ConnectViewModel : PageViewModelBase
             this.RaisePropertyChanged();
             if (value)
             {
-                _failedAutoConnect.Remove(AutoConnectDevices.KeyOf(selected));
+                _nextAutoConnectAttempt = default;
                 TryAutoConnect();
             }
         }
@@ -230,11 +230,10 @@ public sealed class ConnectViewModel : PageViewModelBase
     private bool _autoScanning;
     private bool _autoConnectSuppressed;
     private bool _connecting;
-    private readonly HashSet<string> _failedAutoConnect = new(StringComparer.Ordinal);
     private TransportCandidate? _reconnectTarget;
     private CancellationTokenSource? _reconnectCts;
     private CancellationTokenSource? _watchCts;
-    private DateTime _nextReconnectAttempt;
+    private DateTime _nextAutoConnectAttempt;
     internal Task? ActiveAutoConnectTask { get; private set; }
 
     /// <summary>
@@ -255,7 +254,7 @@ public sealed class ConnectViewModel : PageViewModelBase
             {
                 _reconnectCts?.Cancel();
                 _reconnectTarget = reconnectTarget;
-                _nextReconnectAttempt = default;
+                _nextAutoConnectAttempt = default;
             }
             if (!_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
             {
@@ -269,14 +268,14 @@ public sealed class ConnectViewModel : PageViewModelBase
             return;
         }
         _reconnectTarget = reconnectTarget;
-        _nextReconnectAttempt = default;
+        _nextAutoConnectAttempt = default;
         _pollTimer = new DispatcherTimer { Interval = PollInterval };
         _pollTimer.Tick += (_, _) =>
         {
             if (_watchCts is null && !_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
                 StartWatching(_reconnectTarget);
             if (_watchCts is { } watch) _ = AutoScanAsync(AutoScan.Poll, watch.Token);
-            if (_reconnectTarget is not null) TryAutoConnect();
+            TryAutoConnect();
         };
         _pollTimer.Start();
         if (!_connecting && !IsBusy && _device.State == ConnectionState.Disconnected)
@@ -343,12 +342,15 @@ public sealed class ConnectViewModel : PageViewModelBase
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception ex) { DiagnosticLog.Record("Automatic device scan failed", ex); }
-        finally { _autoScanning = false; }
+        finally
+        {
+            _autoScanning = false;
+            TryAutoConnect();
+        }
     }
 
     private Task ScanAsync()
     {
-        _failedAutoConnect.Clear();
         return RunWithWatchingPausedAsync(async () =>
         {
             var found = await Task.Run(() => _device.ScanAsync());
@@ -413,9 +415,6 @@ public sealed class ConnectViewModel : PageViewModelBase
             Selected = Candidates.FirstOrDefault(c => keep is not null && c.Kind == keep.Kind && c.Id == keep.Id)
                        ?? (Candidates.Count > 0 ? Candidates[0] : null);
             HasCandidates = Candidates.Count > 0;
-
-            var present = Candidates.Select(AutoConnectDevices.KeyOf).ToHashSet(StringComparer.Ordinal);
-            _failedAutoConnect.RemoveWhere(k => !present.Contains(k));
         }
 
         TryAutoConnect();
@@ -423,7 +422,7 @@ public sealed class ConnectViewModel : PageViewModelBase
 
     private void TryAutoConnect()
     {
-        if (_pollTimer is null || _connecting || IsBusy || _sharing.State != SharingState.Idle || _autoConnectSuppressed
+        if (_pollTimer is null || _autoScanning || _connecting || IsBusy || _sharing.State != SharingState.Idle || _autoConnectSuppressed
             || _device.State != ConnectionState.Disconnected)
             return;
 
@@ -434,19 +433,12 @@ public sealed class ConnectViewModel : PageViewModelBase
         if (match is null || reconnecting && !AutoConnectDevices.Contains(match))
             return;
 
-        if (reconnecting ? DateTime.UtcNow < _nextReconnectAttempt
-            : _failedAutoConnect.Contains(AutoConnectDevices.KeyOf(match)))
-            return;
+        if (DateTime.UtcNow < _nextAutoConnectAttempt) return;
 
         Selected = match;
-        if (reconnecting)
-        {
-            var cts = _reconnectCts = new CancellationTokenSource();
-            _nextReconnectAttempt = DateTime.UtcNow + PollInterval;
-            ActiveAutoConnectTask = ReconnectToCandidateAsync(match, cts);
-        }
-        else
-            ActiveAutoConnectTask = ConnectToCandidateAsync(match);
+        var cts = _reconnectCts = new CancellationTokenSource();
+        _nextAutoConnectAttempt = DateTime.UtcNow + PollInterval;
+        ActiveAutoConnectTask = ReconnectToCandidateAsync(match, cts);
     }
 
     private async Task ReconnectToCandidateAsync(TransportCandidate candidate, CancellationTokenSource cts)
@@ -467,7 +459,6 @@ public sealed class ConnectViewModel : PageViewModelBase
             return Task.CompletedTask;
         }
         _autoConnectSuppressed = false;
-        _failedAutoConnect.Remove(AutoConnectDevices.KeyOf(selected));
         return ConnectToCandidateAsync(selected);
     }
 
@@ -489,14 +480,8 @@ public sealed class ConnectViewModel : PageViewModelBase
                         await _device.ConnectAsync(candidate, ct);
                     else
                         await Task.Run(() => _device.ConnectAsync(candidate, ct));
-                    _failedAutoConnect.Clear();
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-                catch
-                {
-                    _failedAutoConnect.Add(AutoConnectDevices.KeyOf(candidate));
-                    throw;
-                }
             });
         }
         finally

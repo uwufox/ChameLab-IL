@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using ChameLab.Mobile;
 using ChameLab.Protocol;
@@ -139,6 +140,24 @@ public class UsbCdcTransportTests
     }
 
     [Fact]
+    public async Task CancellationWhileWaitingForWriteLockDoesNotBlockLaterCommands()
+    {
+        var transport = new FirstWriteBlockedTransport();
+        await using var protocol = new ChameleonConnection(transport);
+        await protocol.OpenAsync();
+        var first = protocol.SendAsync(Command.GetAppVersion);
+        await transport.WriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        using var cts = new CancellationTokenSource();
+        var cancelled = protocol.SendAsync(Command.GetBatteryInfo, ct: cts.Token);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        transport.FinishWrite();
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        await protocol.SendAsync(Command.GetDeviceModel).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task FailedWritesThrowAndDisposeReleasesTheConnectionOnce()
     {
         var host = new Host();
@@ -268,6 +287,41 @@ public class UsbCdcTransportTests
         {
             _read.TrySetResult();
             if (HoldDispose) await _dispose.Task;
+        }
+    }
+
+    private sealed class FirstWriteBlockedTransport : ITransport
+    {
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Channel<byte[]> _replies = Channel.CreateUnbounded<byte[]>();
+        private readonly FrameParser _parser = new();
+        private int _writes;
+        public TaskCompletionSource WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TransportKind Kind => TransportKind.Serial;
+        public string DisplayName => "Blocked first write";
+        public bool IsConnected => true;
+        public Task ConnectAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public async Task WriteAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
+        {
+            if (Interlocked.Increment(ref _writes) == 1)
+            {
+                WriteStarted.TrySetResult();
+                await _release.Task.WaitAsync(ct);
+            }
+            foreach (var request in _parser.Push(data))
+                _replies.Writer.TryWrite(FrameCodec.Encode(request.Command, [], (ushort)Status.Success));
+        }
+        public async Task<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            var reply = await _replies.Reader.ReadAsync(ct);
+            reply.CopyTo(buffer);
+            return reply.Length;
+        }
+        public void FinishWrite() => _release.TrySetResult();
+        public ValueTask DisposeAsync()
+        {
+            _release.TrySetResult();
+            return ValueTask.CompletedTask;
         }
     }
 

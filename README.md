@@ -10,25 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/uwufox/ChameLab-IL/releases"><b>Download IL releases</b></a> ·
-  <a href="https://github.com/uwufox/ChameLab-IL/actions/workflows/on_push.yml?query=branch%3AIL">Development builds</a> ·
+  <a href="https://github.com/uwufox/ChameLab-IL/releases/latest"><b>Download the latest IL release</b></a> ·
   <a href="CHANGELOG.md">Changelog</a> (<a href="CHANGELOG.ru.md">на русском</a>)
 </p>
 
 ## Download ChameLab IL
 
-Download published packages from [ChameLab-IL releases](https://github.com/uwufox/ChameLab-IL/releases).
-If no release is available yet, open the [IL build runs](https://github.com/uwufox/ChameLab-IL/actions/workflows/on_push.yml?query=branch%3AIL),
-choose a successful run, and download an artifact:
-
-- Windows: `release-artifacts-gui-win-x64`
-- Android: `release-artifacts-gui-android`
-- Linux: `release-artifacts-gui-linux-x64`
-- macOS: `release-artifacts-gui-osx-x64` or `release-artifacts-gui-osx-arm64`
-- Firmware: `ultra-dfu-app` or `lite-dfu-app`
-
-GitHub Actions artifacts require a GitHub account, expire, and contain the code from
-the selected run, which may be older than the current branch.
+Download packages from the [latest ChameLab-IL release](https://github.com/uwufox/ChameLab-IL/releases/latest).
+This link becomes available once the first stable release is published.
 
 ## Authorized use
 
@@ -150,9 +139,7 @@ The app's built-in firmware updater uses upstream ChameLab releases. To flash IL
 firmware by hand:
 
 1. Download `ultra-dfu-app-<version>.zip` or `lite-dfu-app-<version>.zip` from the
-   [IL releases](https://github.com/uwufox/ChameLab-IL/releases), or use the
-   `ultra-dfu-app` / `lite-dfu-app` artifacts from a successful
-   [IL build](https://github.com/uwufox/ChameLab-IL/actions/workflows/on_push.yml?query=branch%3AIL).
+   [latest IL release](https://github.com/uwufox/ChameLab-IL/releases/latest).
    The `-full` packages also contain the bootloader and are only needed for recovery.
 2. Put the device into DFU mode: `hw dfu` in the CLI, or hold button B while plugging in
    USB.

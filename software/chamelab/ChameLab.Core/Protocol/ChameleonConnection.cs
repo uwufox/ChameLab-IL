@@ -244,9 +244,10 @@ public sealed class ChameleonConnection(ITransport transport) : IAsyncDisposable
             // command lock, gate, and shared slot active until the reply arrives or timeoutMs
             // elapses, even if the caller stops waiting via ct.
             timeoutCts = new CancellationTokenSource(timeoutMs);
+            using var writeWaitCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
             try
             {
-                await _writeLock.WaitAsync(timeoutCts.Token).WaitAsync(ct);
+                await _writeLock.WaitAsync(writeWaitCts.Token);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {

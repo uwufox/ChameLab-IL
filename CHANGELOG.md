@@ -9,10 +9,26 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
- - ChameLab IL: private demo settings also mask selected values in card and dictionary editors and Classic Enrollment. An optional dump mask enables card UID masking; select stars to reveal editable fields. Other screens can still show real data.
- - ChameLab IL: extend masking to dump comparison, mfkey32, T55xx, Gen4, PCF7931, backup conflicts, folder actions, card QR codes and relevant notifications.
- - ChameLab IL: revealing a field no longer reveals other fields or later cards and dumps; switching data or closing a panel masks it again.
- - ChameLab IL: hide the device chip ID and BLE address by default; select either value to show or hide it.
+## [v1.15.83][2026-12-17] · firmware v2.4.47-cl
+
+### Summary
+
+ - ChameLab IL: **IronLogic enrollment and slot styles** - prepare a slot, collect authentications, recover and test keys, and save or write the card; choose modern or classic slot layouts on supported platforms.
+ - ChameLab IL: **Connection recovery** - automatically reconnect enabled USB and BLE devices and resume enrollment collection; preserve results and allow retrying a failed slot save.
+ - ChameLab IL: **Private demos and updates** - mask sensitive data and names with two controls, and choose IL or official updates with direct Windows installer downloads.
+
+### Details
+
+ - Use the IronLogic MIFARE Classic enrollment wizard to prepare a slot, collect reader authentications, test recovered key combinations and save or write the resulting card.
+ - Preserve enrollment results when saving to a slot fails, display the error and offer a retry; resume nonce collection after reconnecting.
+ - Automatically reconnect enabled USB and BLE devices after a connection loss or a failed attempt; notify the user when the connection is lost. Other interrupted operations must be restarted manually.
+ - Avoid stuck command writes after cancellation, and detect TCP peer disconnects instead of repeatedly reading an empty stream.
+ - Use two private-demo settings to hide UIDs, dump contents and keys, or slot, saved-card and folder names. Mask selected values across editors, tools, QR codes and notifications; revealing one field does not reveal other fields or later data. Some screens may still show real data.
+ - Hide the device chip ID and BLE address by default; select either value to show or hide it.
+ - Choose the modern or classic slot layout on supported platforms outside Windows.
+ - Check stable IL releases by default or select official stable releases; download and verify the Windows installer directly in the app.
+ - Point repository download links to the latest IL release and update the enrollment porting guide and migration snapshots.
+ - Include the upstream Android stability and error-handling changes described in v1.15.82.
 
 ## [v1.15.82][2026-12-15] · firmware v2.4.47-cl
 

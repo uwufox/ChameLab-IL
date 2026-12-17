@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,7 +38,9 @@ public sealed class TcpTransport(string host, int port) : ITransport
     public async Task<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
     {
         if (_stream is null) throw new InvalidOperationException(Strings.Tcp_NotConnected);
-        return await _stream.ReadAsync(buffer, ct);
+        var count = await _stream.ReadAsync(buffer, ct);
+        if (count == 0 && !buffer.IsEmpty) throw new EndOfStreamException(Strings.Device_Disconnected);
+        return count;
     }
 
     public ValueTask DisposeAsync()

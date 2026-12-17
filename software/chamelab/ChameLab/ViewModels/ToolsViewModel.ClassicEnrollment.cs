@@ -1149,9 +1149,9 @@ public sealed partial class ToolsViewModel
     {
         try
         {
-            while (!ct.IsCancellationRequested && IsClassicEnrollment && IsClassicEnrollmentCollect && IsConnected)
+            while (!ct.IsCancellationRequested && IsClassicEnrollment && IsClassicEnrollmentCollect)
             {
-                if (ClassicEnrollmentCapture is { } capture && !capture.IsRefreshing && !capture.IsBusy)
+                if (IsConnected && ClassicEnrollmentCapture is { } capture && !capture.IsRefreshing && !capture.IsBusy)
                     await capture.RefreshAsync(ct, activate: true);
                 await Task.Delay(500, ct);
             }

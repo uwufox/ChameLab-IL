@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -26,7 +27,7 @@ public class ClassicEnrollmentEnrollmentTests
         private readonly Channel<byte[]> _replies = Channel.CreateUnbounded<byte[]>();
         private readonly FrameParser _parser = new();
 
-        public List<ChameleonFrame> Requests { get; } = new();
+        public ConcurrentQueue<ChameleonFrame> Requests { get; } = new();
         public Func<ChameleonFrame, (Status Status, byte[] Payload)?>? Response { get; set; }
         public TransportKind Kind => TransportKind.Tcp;
         public string DisplayName => "ClassicEnrollment test device";
@@ -38,7 +39,7 @@ public class ClassicEnrollmentEnrollmentTests
         {
             foreach (var request in _parser.Push(data))
             {
-                Requests.Add(request);
+                Requests.Enqueue(request);
                 var (status, payload) = Response?.Invoke(request) ?? (Status.Success, Array.Empty<byte>());
                 _replies.Writer.TryWrite(FrameCodec.Encode(request.Command, payload, (ushort)status));
             }
@@ -297,6 +298,59 @@ public class ClassicEnrollmentEnrollmentTests
         Assert.Contains(ChameLab.Localization.Strings.Common_ConnectFirst, tools.ClassicEnrollmentSlotSaveError);
         Assert.Equal("112233445566\n", tools.ClassicEnrollmentConfirmedKeysText());
         Assert.False(tools.RetryClassicEnrollmentSlotSaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ToolsViewModel_ClassicEnrollmentCollectionResumesAfterReconnect()
+    {
+        var store = new MemoryKeyValueStore();
+        var polls = 0;
+        var transport = new CapturingTransport
+        {
+            Response = req =>
+            {
+                if (req.Command == Command.Mf1GetDetectionCount)
+                {
+                    Interlocked.Increment(ref polls);
+                    return (Status.Success, [0, 0, 0, 0]);
+                }
+                return req.Command switch
+                {
+                    Command.GetAppVersion => (Status.Success, [2, 4]),
+                    Command.GetDeviceModel => (Status.Success, [0]),
+                    _ => (Status.Success, Array.Empty<byte>()),
+                };
+            },
+        };
+        var candidate = new TransportCandidate(TransportKind.Tcp, "test-1", "Test Ultra", "127.0.0.1");
+        var device = new DeviceService([new FixedScanner(transport)]);
+        await device.ConnectAsync(candidate);
+        var tools = new ToolsViewModel(device, new DictionaryLibrary(store), new CardLibrary(store));
+        try
+        {
+            tools.OpenClassicEnrollmentCommand.Execute(null);
+            tools.ClassicEnrollmentNewCard = true;
+            tools.ClassicEnrollmentUidHex = "DEADBEEF";
+            await ((ReactiveCommand<RxVoid, RxVoid>)tools.PrepareClassicEnrollmentSlotCommand).Execute();
+            Assert.True(tools.IsClassicEnrollmentCollect);
+
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (Volatile.Read(ref polls) == 0 && DateTime.UtcNow < deadline) await Task.Delay(25);
+            Assert.True(Volatile.Read(ref polls) > 0);
+
+            await device.DisconnectAsync();
+            await Task.Delay(1100);
+            var previous = Volatile.Read(ref polls);
+            await device.ConnectAsync(candidate);
+            deadline = DateTime.UtcNow.AddSeconds(5);
+            while (Volatile.Read(ref polls) <= previous && DateTime.UtcNow < deadline) await Task.Delay(25);
+            Assert.True(Volatile.Read(ref polls) > previous);
+        }
+        finally
+        {
+            tools.RestartClassicEnrollmentCommand.Execute(null);
+            await device.DisconnectAsync();
+        }
     }
 
     [Fact]
