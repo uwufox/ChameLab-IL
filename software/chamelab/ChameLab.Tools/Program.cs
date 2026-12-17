@@ -57,6 +57,8 @@ internal static class Program
         { ".py", ".c", ".h", ".cpp", ".hpp", ".cc", ".cxx", ".go", ".rs", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".sh", ".ps1", ".bat", ".cmd", ".java", ".kt", ".kts", ".rb", ".swift", ".m", ".mm", ".asm", ".s", ".lua", ".dart", ".fs", ".vb" };
         var supportScripts = new HashSet<string>(StringComparer.Ordinal)
         {
+            ".github/scripts/release-guard.mjs",
+            ".github/scripts/release-guard.test.mjs",
             "software/chamelab/ChameLab.Relay/build.sh",
             "software/chamelab/ChameLab.Relay/deploy/deploy.sh",
             "software/chamelab/ChameLab.Tests/Reference/generate_sen_vectors.py",
