@@ -9,6 +9,14 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [unreleased][unreleased]
 
+## [v1.15.83][2026-12-21] · firmware v2.4.47-cl
+
+- ChameLab IL: **IronLogic enrollment was renamed** - tool wizard now have a new name, it's better according to technical details.
+
+- ChameLab IL: **Copy UID function is added** - now you can copy UID at 1 stage in the wizard.
+
+- Workflows: **changed Xcode version and added Check toolchain versions** - fix workflow and debug xcode versions on to runners.
+
 ## [v1.15.82][2026-12-17] · firmware v2.4.47-cl
 
 ### Summary
