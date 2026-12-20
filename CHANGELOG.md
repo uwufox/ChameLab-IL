@@ -11,11 +11,21 @@ Each release (v1.4.35 on) opens with `### Summary`, up to three of its most impo
 
 ## [v1.15.83][2026-12-21] · firmware v2.4.47-cl
 
-- ChameLab IL: **IronLogic enrollment was renamed** - tool wizard now have a new name, it's better according to technical details.
+### Summary
 
-- ChameLab IL: **Copy UID function is added** - now you can copy UID at 1 stage in the wizard.
+- Renamed the IronLogic enrollment tool.
+- Added UID copying functionality.
+- Fixed iOS build workflow compatibility.
 
-- Workflows: **changed Xcode version and added Check toolchain versions** - fix workflow and debug xcode versions on to runners.
+### Details
+
+- ChameLab IL: **IronLogic enrollment renamed** — the wizard
+  now has a more technically accurate name.
+- ChameLab IL: **Copy UID functionality added** — you can now
+  copy the UID during the first step of the wizard.
+- Workflows: **Updated Xcode version and added toolchain
+  version checks** — improved iOS build compatibility and
+  diagnostics on GitHub Actions runners.
 
 ## [v1.15.82][2026-12-17] · firmware v2.4.47-cl
 
