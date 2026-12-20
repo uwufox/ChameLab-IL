@@ -1262,10 +1262,10 @@
     <value>Force save as new card</value>
   </data>
   <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
-    <value>NFC KeyEnrollment IronLogic</value>
+    <value>Classic enrollment</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
-    <value>NFC KeyEnrollment IronLogic</value>
+    <value>Classic enrollment</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
     <value>MIFARE Classic Wizard</value>
@@ -1353,6 +1353,15 @@
   </data>
   <data name="Tools_ClassicEnrollmentUidLengthError" xml:space="preserve">
     <value>UID must contain 4 or 7 bytes.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReadUid" xml:space="preserve">
+    <value>Read the UID from a tag</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReadingUid" xml:space="preserve">
+    <value>Present the tag to the device to read its UID.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUidRead" xml:space="preserve">
+    <value>UID read from the tag.</value>
   </data>
   <data name="Tools_ClassicEnrollmentChooseSourceCardError" xml:space="preserve">
     <value>Choose a source card first.</value>

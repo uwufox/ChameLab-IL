@@ -1259,10 +1259,10 @@
     <value>Принудительно сохранить как новую карту</value>
   </data>
   <data name="Tools_ClassicEnrollmentTitle" xml:space="preserve">
-    <value>Хак ключей IronLogic</value>
+    <value>Классик под прописку</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileTitle" xml:space="preserve">
-    <value>Хак ключей IronLogic</value>
+    <value>Классик под прописку</value>
   </data>
   <data name="Tools_ClassicEnrollmentTileHint" xml:space="preserve">
     <value>Мастер MIFARE Classic</value>
@@ -1350,6 +1350,15 @@
   </data>
   <data name="Tools_ClassicEnrollmentUidLengthError" xml:space="preserve">
     <value>UID должен содержать 4 или 7 байт.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReadUid" xml:space="preserve">
+    <value>Считать UID с метки</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentReadingUid" xml:space="preserve">
+    <value>Прислоните метку к устройству, чтобы считать её UID.</value>
+  </data>
+  <data name="Tools_ClassicEnrollmentUidRead" xml:space="preserve">
+    <value>UID считан с метки.</value>
   </data>
   <data name="Tools_ClassicEnrollmentChooseSourceCardError" xml:space="preserve">
     <value>Сначала выберите исходную карту.</value>

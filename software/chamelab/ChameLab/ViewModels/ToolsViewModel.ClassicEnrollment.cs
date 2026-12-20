@@ -88,6 +88,8 @@ public sealed partial class ToolsViewModel
         RollClassicEnrollmentUid();
 
         RollClassicEnrollmentUidCommand = ReactiveCommand.Create(RollClassicEnrollmentUid, idle);
+        ReadClassicEnrollmentUidCommand = ReactiveCommand.CreateFromTask(ReadClassicEnrollmentUidAsync,
+            this.WhenAnyValue(x => x.IsConnected, x => x.IsBusy, (online, busy) => online && !busy));
         OpenClassicEnrollmentCardPickerCommand = ReactiveCommand.Create(OpenClassicEnrollmentCardPicker, idle);
         CloseClassicEnrollmentCardPickerCommand = ReactiveCommand.Create(CloseClassicEnrollmentCardPicker);
         PrepareClassicEnrollmentSlotCommand = ReactiveCommand.CreateFromTask(PrepareClassicEnrollmentSlotAsync,
@@ -276,6 +278,13 @@ public sealed partial class ToolsViewModel
         : !Hex.TryParse(ClassicEnrollmentUidHex, out var uid) ? Strings.Common_NotHex
         : uid.Length is 4 or 7 ? null
         : Strings.Tools_ClassicEnrollmentUidLengthError;
+
+    /// <summary>Set while the read-UID button waits for the user to present a tag.</summary>
+    public bool IsClassicEnrollmentReadingUid
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public bool HasClassicEnrollmentSourceCard => _classicEnrollmentSourceCard is not null;
     public string? ClassicEnrollmentSourceCardName => _classicEnrollmentSourceCard?.Name;
@@ -548,6 +557,7 @@ public sealed partial class ToolsViewModel
     // ---- Commands --------------------------------------------------------
 
     public ICommand RollClassicEnrollmentUidCommand { get; private set; } = null!;
+    public ICommand ReadClassicEnrollmentUidCommand { get; private set; } = null!;
     public ICommand OpenClassicEnrollmentCardPickerCommand { get; private set; } = null!;
     public ICommand CloseClassicEnrollmentCardPickerCommand { get; private set; } = null!;
     public ICommand PrepareClassicEnrollmentSlotCommand { get; private set; } = null!;
@@ -579,6 +589,57 @@ public sealed partial class ToolsViewModel
 
     private void RollClassicEnrollmentUid() =>
         ClassicEnrollmentUidHex = Hex.Spaced(RandomUid.Generate(TagSpecificType.Mifare1024, 4));
+
+    /// <summary>How long the read button waits for a tag, and how often it retries.</summary>
+    private static readonly TimeSpan ClassicEnrollmentUidReadWindow = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan ClassicEnrollmentUidReadInterval = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>
+    /// Reads the UID of a tag presented to the device into the UID field, the third source beside
+    /// the random roll and a saved library card. The scan needs reader mode, so the mode the device
+    /// had before is restored afterwards; everything else about the wizard stays untouched.
+    /// </summary>
+    private Task ReadClassicEnrollmentUidAsync() => RunAwakeAsync(async () =>
+    {
+        var client = _device.Client ?? throw new InvalidOperationException(Strings.Common_ConnectFirst);
+        var mode = await client.GetDeviceModeAsync();
+        byte[]? uid = null;
+        try
+        {
+            if (mode != DeviceMode.Reader) await client.SetDeviceModeAsync(DeviceMode.Reader);
+            await InvokeOnUiAsync(() => IsClassicEnrollmentReadingUid = true);
+            var deadline = DateTime.UtcNow + ClassicEnrollmentUidReadWindow;
+            while (uid is null && DateTime.UtcNow < deadline)
+            {
+                try
+                {
+                    var tags = await client.Hf14aScanAsync();
+                    if (tags.Count > 0) uid = tags[0].Uid;
+                }
+                catch (ChameleonException ex) when (ex.Status == Status.HfTagNo) { /* no tag yet */ }
+                if (uid is null) await Task.Delay(ClassicEnrollmentUidReadInterval);
+            }
+        }
+        finally
+        {
+            if (mode != DeviceMode.Reader)
+                try { await client.SetDeviceModeAsync(mode); } catch { /* the read's outcome matters more */ }
+            await InvokeOnUiAsync(() => IsClassicEnrollmentReadingUid = false);
+        }
+
+        if (uid is null)
+        {
+            ScanFeedback.Missed();
+            throw new InvalidOperationException(Strings.Cards_NoHfTag);
+        }
+        if (uid.Length is not (4 or 7))
+            throw new InvalidOperationException(Strings.Tools_ClassicEnrollmentUidLengthError);
+
+        ScanFeedback.Found();
+        var hex = Hex.Spaced(uid);
+        await InvokeOnUiAsync(() => ClassicEnrollmentUidHex = hex);
+        Notify(Strings.Tools_ClassicEnrollmentUidRead);
+    });
 
     private void RebuildDefaultClassicEnrollmentSlots()
     {

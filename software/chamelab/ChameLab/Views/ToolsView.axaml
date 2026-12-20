@@ -552,7 +552,7 @@
             IsVisible="{Binding ClassicEnrollmentNewCard}">
                 <TextBlock Classes="caption" Text="{x:Static loc:Strings.Cards_UID}" />
 
-                <Grid ColumnDefinitions="*,Auto"
+                <Grid ColumnDefinitions="*,Auto,Auto"
                       ColumnSpacing="4">
 
 <c:PrivacyShield Grid.Column="0" Hide="{Binding Privacy.HideCardUidsEffective}">
@@ -566,11 +566,25 @@
                     <Button Grid.Column="1"
                             Classes="icon"
                             VerticalAlignment="Center"
+                            Command="{Binding ReadClassicEnrollmentUidCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tools_ClassicEnrollmentReadUid}"
+                            AutomationProperties.Name="{x:Static loc:Strings.Tools_ClassicEnrollmentReadUid}">
+                        <PathIcon Data="{StaticResource Icon.scan}" />
+                    </Button>
+
+                    <Button Grid.Column="2"
+                            Classes="icon"
+                            VerticalAlignment="Center"
                             Command="{Binding RollClassicEnrollmentUidCommand}">
                         <PathIcon Data="{StaticResource Icon.dice}" />
                     </Button>
 
                 </Grid>
+
+                <TextBlock Classes="caption hint"
+                           TextWrapping="Wrap"
+                           Text="{x:Static loc:Strings.Tools_ClassicEnrollmentReadingUid}"
+                           IsVisible="{Binding IsClassicEnrollmentReadingUid}" />
             </StackPanel>
 
                 <!-- Option B: Existing MFC 1K card from library -->

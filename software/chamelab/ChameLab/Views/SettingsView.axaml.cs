@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ChameLab.ViewModels;
 
@@ -13,6 +14,27 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         Focusable = true;
+        if (this.FindControl<ComboBox>("UpdateChannelComboBox") is { } channel)
+            KeepUpdateChannelInPlaceOnPointerFocus(channel);
+    }
+
+    private static void KeepUpdateChannelInPlaceOnPointerFocus(ComboBox channel)
+    {
+        // The outer ScrollViewer tries to reveal the trigger before the popup opens.
+        // Skip only that pointer-focus request; keyboard focus must still scroll.
+        bool pointerFocus = false;
+        channel.GotFocus += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, channel)) return;
+            pointerFocus = e.NavigationMethod == NavigationMethod.Pointer && !channel.IsDropDownOpen;
+            if (pointerFocus) Dispatcher.UIThread.Post(() => pointerFocus = false);
+        };
+        channel.AddHandler(Control.RequestBringIntoViewEvent, (_, e) =>
+        {
+            if (!pointerFocus || !ReferenceEquals(e.TargetObject, channel)) return;
+            pointerFocus = false;
+            e.Handled = true;
+        }, RoutingStrategies.Bubble);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
