@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <VersionPrefix>1.15.82.2</VersionPrefix>
+    <VersionPrefix>1.15.83</VersionPrefix>
     <Company>m0n5ter</Company>
     <Authors>m0n5ter</Authors>
     <Copyright>Copyright © m0n5ter</Copyright>
