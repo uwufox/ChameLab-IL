@@ -662,8 +662,8 @@ public class ClassicEnrollmentEnrollmentTests
             tools.OpenClassicEnrollmentCommand.Execute(null);
 
             Assert.Equal("1/4 Карта и слот", tools.ClassicEnrollmentStepLabel);
-            Assert.Equal("Хак ключей IronLogic", tools.CurrentToolTitle);
-            Assert.Equal("Хак ключей IronLogic", ChameLab.Localization.Strings.Tools_ClassicEnrollmentTileTitle);
+            Assert.Equal("Классик под прописку", tools.CurrentToolTitle);
+            Assert.Equal("Классик под прописку", ChameLab.Localization.Strings.Tools_ClassicEnrollmentTileTitle);
             Assert.Equal("Сохранить как новую карту", tools.SaveClassicEnrollmentCardLabel);
             Assert.Equal("Ожидание считывателя", tools.ClassicEnrollmentCombinationStatus);
             Assert.Equal(
